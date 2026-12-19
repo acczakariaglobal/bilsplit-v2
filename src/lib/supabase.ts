@@ -136,7 +136,7 @@ export async function fetchCloudState(workspaceId: string): Promise<AppState | n
   const rawBranches = Array.isArray(ws.branches) ? (ws.branches as string[]) : ['Main Outlet']
   const rawRules =
     ws.settlement_rules && typeof ws.settlement_rules === 'object'
-      ? (ws.settlement_rules as Partial<Record<PaymentChannel, SettlementRule>>)
+      ? (ws.settlement_rules as Record<string, SettlementRule>)
       : {}
 
   return {

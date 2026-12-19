@@ -1,8 +1,8 @@
 import type { AppState, Bill, BillCategory } from '../types'
 import {
-  CHANNEL_LABEL,
   computeCashFlowPosition,
   flattenReceivables,
+  getChannelLabel,
   summarizeByChannel,
 } from './cashflow'
 import {
@@ -219,7 +219,7 @@ export function buildCashFlowReportCsv(
       return true
     },
   )
-  const summary = summarizeByChannel(receivables)
+  const summary = summarizeByChannel(receivables, state.settings.settlementRules)
   const deposits = state.deposits.filter((d) => {
     if (branch !== 'all' && d.branch !== branch) return false
     if (channel !== 'all' && d.channel !== channel) return false
@@ -298,7 +298,7 @@ export function buildCashFlowReportCsv(
       toCsvRow([
         item.saleDate,
         item.branch,
-        CHANNEL_LABEL[item.line.channel],
+        getChannelLabel(item.line.channel, state.settings.settlementRules),
         item.line.grossAmount.toFixed(2),
         item.line.feeAmount.toFixed(2),
         item.line.refundAmount.toFixed(2),
@@ -331,7 +331,7 @@ export function buildCashFlowReportCsv(
       toCsvRow([
         d.date,
         d.branch,
-        CHANNEL_LABEL[d.channel],
+        getChannelLabel(d.channel, state.settings.settlementRules),
         d.referenceNo ?? '-',
         d.amountReceived.toFixed(2),
         d.expectedMatchedAmount.toFixed(2),

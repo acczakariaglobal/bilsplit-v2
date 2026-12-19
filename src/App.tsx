@@ -42,13 +42,16 @@ import { LogSaleModal } from './components/LogSaleModal'
 import { PostSaleSummaryModal } from './components/PostSaleSummaryModal'
 import { ReminderBanner } from './components/ReminderBanner'
 import {
-  CHANNEL_LABEL,
-  PAYMENT_CHANNELS,
+  BUILTIN_CHANNELS,
   addBranch,
+  addPaymentChannel,
   autoMatchUnmatchedDeposits,
   deleteBranch,
+  deletePaymentChannel,
   evaluateCashFlowAlerts,
   flattenReceivables,
+  getActiveChannels,
+  getChannelLabel,
   recordAndMatchDeposit,
   removeDeposit,
   renameBranch,
@@ -132,6 +135,11 @@ export default function App() {
   const [newBranchName, setNewBranchName] = useState<string>('')
   const [editingBranch, setEditingBranch] = useState<string | null>(null)
   const [editingBranchDraft, setEditingBranchDraft] = useState<string>('')
+  const [newChannelLabel, setNewChannelLabel] = useState<string>('')
+  const [newChannelDays, setNewChannelDays] = useState<string>('1')
+  const [newChannelBusinessDays, setNewChannelBusinessDays] = useState<boolean>(true)
+  const [newChannelFee, setNewChannelFee] = useState<string>('0')
+  const [channelError, setChannelError] = useState<string>('')
 
   const hasLoadedCloudRef = useRef(false)
   const skipNextPushRef = useRef(false)
@@ -435,6 +443,29 @@ export default function App() {
 
   const handleDeleteBranch = (branchName: string) => {
     setState((prev) => deleteBranch(prev, branchName))
+  }
+
+  const handleAddPaymentChannel = () => {
+    setChannelError('')
+    const res = addPaymentChannel(state, {
+      label: newChannelLabel,
+      days: Number(newChannelDays) || 0,
+      useBusinessDays: newChannelBusinessDays,
+      defaultFeePercent: Number(newChannelFee) || 0,
+    })
+    if (res.error) {
+      setChannelError(res.error)
+      return
+    }
+    setState(res.nextState)
+    setNewChannelLabel('')
+    setNewChannelDays('1')
+    setNewChannelBusinessDays(true)
+    setNewChannelFee('0')
+  }
+
+  const handleDeletePaymentChannel = (channelKey: PaymentChannel) => {
+    setState((prev) => deletePaymentChannel(prev, channelKey))
   }
 
   const handleUndoSale = (saleId: string) => {
@@ -1207,7 +1238,7 @@ export default function App() {
                             key={pl.id}
                             className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300 tabular-nums"
                           >
-                            {CHANNEL_LABEL[pl.channel]}: {formatRM(pl.netExpectedAmount)}
+                            {getChannelLabel(pl.channel, state.settings.settlementRules)}: {formatRM(pl.netExpectedAmount)}
                           </span>
                         ))}
                       </div>
@@ -1565,93 +1596,197 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Editable Settlement Rules */}
-              <div className="space-y-2">
+              {/* Editable Settlement Rules + Add Custom Payment Method */}
+              <div className="space-y-2.5">
                 <p className="text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
                   Aturan Tempoh Penerimaan &amp; Caj Lalai
                 </p>
-                {PAYMENT_CHANNELS.map((ch) => {
+                {getActiveChannels(state.settings.settlementRules).map((ch) => {
                   const rule = state.settings.settlementRules[ch]
+                  if (!rule) return null
+                  const isBuiltIn = BUILTIN_CHANNELS.includes(ch)
                   return (
                     <div
                       key={ch}
-                      className="grid grid-cols-1 items-center gap-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800 sm:grid-cols-4"
+                      className="flex flex-col gap-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                        {CHANNEL_LABEL[ch]}
-                      </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2 min-w-0 sm:w-44">
+                        <input
+                          type="text"
+                          value={rule.label}
+                          onChange={(e) =>
+                            setState((prev) => ({
+                              ...prev,
+                              settings: {
+                                ...prev.settings,
+                                settlementRules: {
+                                  ...prev.settings.settlementRules,
+                                  [ch]: { ...rule, label: e.target.value },
+                                },
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-xs font-bold text-slate-800 outline-none hover:border-slate-200 focus:border-emerald-500 focus:bg-white dark:text-slate-200 dark:hover:border-slate-700 dark:focus:bg-slate-950"
+                          title="Klik untuk edit nama saluran"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] text-slate-500">T+</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="30"
+                            value={rule.days}
+                            onChange={(e) =>
+                              setState((prev) => ({
+                                ...prev,
+                                settings: {
+                                  ...prev.settings,
+                                  settlementRules: {
+                                    ...prev.settings.settlementRules,
+                                    [ch]: { ...rule, days: Math.max(0, Number(e.target.value) || 0) },
+                                  },
+                                },
+                              }))
+                            }
+                            className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                          />
+                          <span className="text-[11px] text-slate-500">hari</span>
+                        </div>
+
+                        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                          <input
+                            type="checkbox"
+                            checked={rule.useBusinessDays}
+                            onChange={(e) =>
+                              setState((prev) => ({
+                                ...prev,
+                                settings: {
+                                  ...prev.settings,
+                                  settlementRules: {
+                                    ...prev.settings.settlementRules,
+                                    [ch]: { ...rule, useBusinessDays: e.target.checked },
+                                  },
+                                },
+                              }))
+                            }
+                            className="accent-emerald-600"
+                          />
+                          Hari bekerja
+                        </label>
+
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] text-slate-500">Caj %</span>
+                          <input
+                            type="number"
+                            step="0.1"
+                            min="0"
+                            max="50"
+                            value={rule.defaultFeePercent}
+                            onChange={(e) =>
+                              setState((prev) => ({
+                                ...prev,
+                                settings: {
+                                  ...prev.settings,
+                                  settlementRules: {
+                                    ...prev.settings.settlementRules,
+                                    [ch]: {
+                                      ...rule,
+                                      defaultFeePercent: Math.max(0, Number(e.target.value) || 0),
+                                    },
+                                  },
+                                },
+                              }))
+                            }
+                            className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                          />
+                        </div>
+
+                        {!isBuiltIn && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePaymentChannel(ch)}
+                            className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-rose-900 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 cursor-pointer"
+                            title="Padam cara penerimaan ini"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+
+                {/* Add New Payment Method Row */}
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3.5 dark:border-slate-700 dark:bg-slate-950/40">
+                  <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    + Tambah Cara Penerimaan Baru (cth. Touch &apos;n Go, GrabFood, Foodpanda, Invois Katering)
+                  </p>
+                  {channelError && (
+                    <p className="mb-2 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {channelError}
+                    </p>
+                  )}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    <input
+                      type="text"
+                      value={newChannelLabel}
+                      onChange={(e) => {
+                        setNewChannelLabel(e.target.value)
+                        setChannelError('')
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleAddPaymentChannel()
+                      }}
+                      placeholder="Nama saluran (cth. GrabFood)"
+                      className="flex-1 min-w-[160px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex items-center gap-1">
                         <span className="text-[11px] text-slate-500">T+</span>
                         <input
                           type="number"
                           min="0"
-                          max="14"
-                          value={rule.days}
-                          onChange={(e) =>
-                            setState((prev) => ({
-                              ...prev,
-                              settings: {
-                                ...prev.settings,
-                                settlementRules: {
-                                  ...prev.settings.settlementRules,
-                                  [ch]: { ...rule, days: Math.max(0, Number(e.target.value) || 0) },
-                                },
-                              },
-                            }))
-                          }
-                          className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                          max="30"
+                          value={newChannelDays}
+                          onChange={(e) => setNewChannelDays(e.target.value)}
+                          className="w-14 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                         />
                         <span className="text-[11px] text-slate-500">hari</span>
                       </div>
-                      <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                      <label className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
                         <input
                           type="checkbox"
-                          checked={rule.useBusinessDays}
-                          onChange={(e) =>
-                            setState((prev) => ({
-                              ...prev,
-                              settings: {
-                                ...prev.settings,
-                                settlementRules: {
-                                  ...prev.settings.settlementRules,
-                                  [ch]: { ...rule, useBusinessDays: e.target.checked },
-                                },
-                              },
-                            }))
-                          }
+                          checked={newChannelBusinessDays}
+                          onChange={(e) => setNewChannelBusinessDays(e.target.checked)}
                           className="accent-emerald-600"
                         />
                         Hari bekerja
                       </label>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span className="text-[11px] text-slate-500">Caj %</span>
                         <input
                           type="number"
                           step="0.1"
                           min="0"
                           max="50"
-                          value={rule.defaultFeePercent}
-                          onChange={(e) =>
-                            setState((prev) => ({
-                              ...prev,
-                              settings: {
-                                ...prev.settings,
-                                settlementRules: {
-                                  ...prev.settings.settlementRules,
-                                  [ch]: {
-                                    ...rule,
-                                    defaultFeePercent: Math.max(0, Number(e.target.value) || 0),
-                                  },
-                                },
-                              },
-                            }))
-                          }
-                          className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                          value={newChannelFee}
+                          onChange={(e) => setNewChannelFee(e.target.value)}
+                          className="w-14 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                         />
                       </div>
+                      <button
+                        type="button"
+                        onClick={handleAddPaymentChannel}
+                        className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                      >
+                        Tambah
+                      </button>
                     </div>
-                  )
-                })}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1848,6 +1983,7 @@ export default function App() {
         <DepositModal
           branches={state.settings.branches}
           defaultBranch={state.settings.defaultBranch}
+          settlementRules={state.settings.settlementRules}
           pendingReceivables={pendingReceivables}
           preselectedLineId={preselectedLineId}
           onClose={() => {

@@ -2,7 +2,9 @@ export type BillPriority = 'urgent' | 'high' | 'medium' | 'low'
 
 export type BillCategory = 'rent' | 'utilities' | 'suppliers' | 'salaries' | 'other'
 
-export type PaymentChannel = 'cash' | 'duitnow_qr' | 'card' | 'delivery_app'
+export type BuiltInPaymentChannel = 'cash' | 'duitnow_qr' | 'card' | 'delivery_app'
+
+export type PaymentChannel = string
 
 export type ReceivableStatus = 'expected' | 'received' | 'overdue' | 'needs_review'
 
@@ -12,6 +14,7 @@ export interface SettlementRule {
   days: number // 0 = instant, 1 = next day, 2 = T+2
   useBusinessDays: boolean
   defaultFeePercent: number
+  isCustom?: boolean
 }
 
 export interface SalePaymentLine {

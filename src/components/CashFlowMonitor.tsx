@@ -18,12 +18,12 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
-  CHANNEL_LABEL,
-  PAYMENT_CHANNELS,
   buildCashFlowProjection,
   computeCashFlowPosition,
   evaluateCashFlowAlerts,
   flattenReceivables,
+  getActiveChannels,
+  getChannelLabel,
   summarizeByChannel,
 } from '../lib/cashflow'
 import { formatDateISO, formatRM } from '../lib/engine'
@@ -115,9 +115,14 @@ export function CashFlowMonitor({
     })
   }, [allReceivables, branchFilter, channelFilter, cutoffDateISO])
 
+  const activeChannels = useMemo(
+    () => getActiveChannels(state.settings.settlementRules),
+    [state.settings.settlementRules],
+  )
+
   const channelSummary = useMemo(
-    () => summarizeByChannel(filteredReceivables),
-    [filteredReceivables],
+    () => summarizeByChannel(filteredReceivables, state.settings.settlementRules),
+    [filteredReceivables, state.settings.settlementRules],
   )
 
   const filteredDeposits = useMemo(() => {
@@ -258,9 +263,9 @@ export function CashFlowMonitor({
           className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
         >
           <option value="all">Semua Kaedah Bayaran</option>
-          {PAYMENT_CHANNELS.map((ch) => (
+          {activeChannels.map((ch) => (
             <option key={ch} value={ch}>
-              {CHANNEL_LABEL[ch]}
+              {getChannelLabel(ch, state.settings.settlementRules)}
             </option>
           ))}
         </select>
@@ -557,7 +562,7 @@ export function CashFlowMonitor({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                        {CHANNEL_LABEL[item.line.channel]}
+                        {getChannelLabel(item.line.channel, state.settings.settlementRules)}
                       </span>
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.cls}`}>
                         {st.label}
@@ -646,7 +651,7 @@ export function CashFlowMonitor({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                      {dep.date} &middot; {CHANNEL_LABEL[dep.channel]}
+                      {dep.date} &middot; {getChannelLabel(dep.channel, state.settings.settlementRules)}
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${

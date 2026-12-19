@@ -18,14 +18,16 @@ import {
   startOfDay,
 } from './engine'
 
-export const PAYMENT_CHANNELS: PaymentChannel[] = [
+export const BUILTIN_CHANNELS: PaymentChannel[] = [
   'cash',
   'duitnow_qr',
   'card',
   'delivery_app',
 ]
 
-export const DEFAULT_SETTLEMENT_RULES: Record<PaymentChannel, SettlementRule> = {
+export const PAYMENT_CHANNELS: PaymentChannel[] = BUILTIN_CHANNELS
+
+export const DEFAULT_SETTLEMENT_RULES: Record<string, SettlementRule> = {
   cash: {
     channel: 'cash',
     label: 'Tunai',
@@ -56,11 +58,26 @@ export const DEFAULT_SETTLEMENT_RULES: Record<PaymentChannel, SettlementRule> = 
   },
 }
 
-export const CHANNEL_LABEL: Record<PaymentChannel, string> = {
+export const CHANNEL_LABEL: Record<string, string> = {
   cash: 'Tunai',
   duitnow_qr: 'DuitNow QR',
   card: 'Kad Debit/Kredit',
   delivery_app: 'Aplikasi Penghantaran',
+}
+
+export function getActiveChannels(rules?: Record<string, SettlementRule>): PaymentChannel[] {
+  if (!rules) return [...BUILTIN_CHANNELS]
+  const keys = Object.keys(rules)
+  const builtins = BUILTIN_CHANNELS.filter((k) => k in rules)
+  const customs = keys.filter((k) => !BUILTIN_CHANNELS.includes(k))
+  return [...builtins, ...customs]
+}
+
+export function getChannelLabel(
+  channel: PaymentChannel,
+  rules?: Record<string, SettlementRule>,
+): string {
+  return rules?.[channel]?.label || CHANNEL_LABEL[channel] || channel
 }
 
 export function parseISODate(iso: string): Date {
@@ -109,7 +126,13 @@ export function buildPaymentLine(
   saleDateISO: string,
   rules: Record<PaymentChannel, SettlementRule>,
 ): SalePaymentLine {
-  const rule = rules[input.channel] ?? DEFAULT_SETTLEMENT_RULES[input.channel]
+  const rule = rules[input.channel] ?? DEFAULT_SETTLEMENT_RULES[input.channel] ?? {
+    channel: input.channel,
+    label: input.channel,
+    days: 0,
+    useBusinessDays: false,
+    defaultFeePercent: 0,
+  }
   const gross = Math.max(0, round2(input.grossAmount))
   const fee = Math.max(0, round2(input.feeAmount ?? 0))
   const refund = Math.max(0, round2(input.refundAmount ?? 0))
@@ -388,7 +411,9 @@ export function buildCashFlowProjection(
       const effectiveIso = r.daysUntilExpected < 0 ? formatDateISO(start) : r.line.expectedSettlementDate
       if (effectiveIso === iso) {
         expectedInflow = round2(expectedInflow + r.line.netExpectedAmount)
-        inflowNotes.push(`${CHANNEL_LABEL[r.line.channel]} (${formatRM(r.line.netExpectedAmount)})`)
+        inflowNotes.push(
+          `${getChannelLabel(r.line.channel, state.settings.settlementRules)} (${formatRM(r.line.netExpectedAmount)})`,
+        )
       }
     }
 
@@ -436,12 +461,14 @@ export interface ChannelSummaryRow {
 
 export function summarizeByChannel(
   receivables: FlattenedReceivable[],
+  rules?: Record<string, SettlementRule>,
 ): ChannelSummaryRow[] {
+  const ordered = getActiveChannels(rules)
   const map = new Map<PaymentChannel, ChannelSummaryRow>()
-  for (const ch of PAYMENT_CHANNELS) {
+  for (const ch of ordered) {
     map.set(ch, {
       channel: ch,
-      label: CHANNEL_LABEL[ch],
+      label: getChannelLabel(ch, rules),
       transactionCount: 0,
       grossAmount: 0,
       feeAmount: 0,
@@ -454,6 +481,21 @@ export function summarizeByChannel(
   }
 
   for (const item of receivables) {
+    if (!map.has(item.line.channel)) {
+      ordered.push(item.line.channel)
+      map.set(item.line.channel, {
+        channel: item.line.channel,
+        label: getChannelLabel(item.line.channel, rules),
+        transactionCount: 0,
+        grossAmount: 0,
+        feeAmount: 0,
+        refundAmount: 0,
+        netExpectedAmount: 0,
+        receivedAmount: 0,
+        pendingAmount: 0,
+        overdueAmount: 0,
+      })
+    }
     const row = map.get(item.line.channel)!
     row.transactionCount += 1
     row.grossAmount = round2(row.grossAmount + item.line.grossAmount)
@@ -471,7 +513,7 @@ export function summarizeByChannel(
     }
   }
 
-  return PAYMENT_CHANNELS.map((ch) => map.get(ch)!)
+  return ordered.map((ch) => map.get(ch)!)
 }
 
 /**
@@ -730,7 +772,7 @@ export function evaluateCashFlowAlerts(
         id: `overdue_${r.line.id}`,
         type: 'overdue_deposit',
         severity: 'critical',
-        title: `Deposit ${CHANNEL_LABEL[r.line.channel]} lewat ${daysLate} hari`,
+        title: `Deposit ${getChannelLabel(r.line.channel, state.settings.settlementRules)} lewat ${daysLate} hari`,
         detail: `Jualan ${r.saleDate} (${r.branch}): dijangka masuk ${r.line.expectedSettlementDate}, baki ${formatRM(r.line.netExpectedAmount)} belum diterima.`,
         amount: r.line.netExpectedAmount,
         date: r.line.expectedSettlementDate,
@@ -740,7 +782,7 @@ export function evaluateCashFlowAlerts(
         id: `var_${r.line.id}`,
         type: 'variance_mismatch',
         severity: 'warning',
-        title: `Jumlah tidak sepadan (${CHANNEL_LABEL[r.line.channel]})`,
+        title: `Jumlah tidak sepadan (${getChannelLabel(r.line.channel, state.settings.settlementRules)})`,
         detail: `Jualan ${r.saleDate}: dijangka ${formatRM(r.line.netExpectedAmount)}, diterima ${formatRM(r.line.receivedAmount)} (beza ${formatRM(r.line.varianceAmount)}).`,
         amount: r.line.varianceAmount,
         date: r.line.receivedDate || r.saleDate,
@@ -754,7 +796,7 @@ export function evaluateCashFlowAlerts(
         id: `unmatched_${dep.id}`,
         type: 'unmatched_deposit',
         severity: 'warning',
-        title: `Deposit ${CHANNEL_LABEL[dep.channel]} belum dipadankan`,
+        title: `Deposit ${getChannelLabel(dep.channel, state.settings.settlementRules)} belum dipadankan`,
         detail: `${dep.date} · ${formatRM(dep.amountReceived)}${dep.referenceNo ? ` (Ruj: ${dep.referenceNo})` : ''} perlu dipadankan dengan jualan.`,
         amount: dep.amountReceived,
         date: dep.date,
@@ -866,5 +908,80 @@ export function deleteBranch(state: AppState, branchName: string): AppState {
     deposits: state.deposits.map((dep) =>
       dep.branch === branchName ? { ...dep, branch: nextDefault } : dep,
     ),
+  }
+}
+
+/**
+ * Adds a custom payment receiving channel to settlementRules.
+ */
+export function addPaymentChannel(
+  state: AppState,
+  input: {
+    label: string
+    days: number
+    useBusinessDays: boolean
+    defaultFeePercent: number
+  },
+): { nextState: AppState; channelKey?: string; error?: string } {
+  const cleanLabel = input.label.trim()
+  if (!cleanLabel) {
+    return { nextState: state, error: 'Sila masukkan nama cara penerimaan.' }
+  }
+
+  const existing = Object.values(state.settings.settlementRules)
+  if (existing.some((r) => r.label.toLowerCase() === cleanLabel.toLowerCase())) {
+    return { nextState: state, error: `Cara penerimaan "${cleanLabel}" sudah wujud.` }
+  }
+
+  let baseSlug = cleanLabel
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  if (!baseSlug) baseSlug = 'custom_channel'
+
+  let key = baseSlug
+  let idx = 2
+  while (key in state.settings.settlementRules) {
+    key = `${baseSlug}_${idx++}`
+  }
+
+  const rule: SettlementRule = {
+    channel: key,
+    label: cleanLabel,
+    days: Math.max(0, Math.floor(input.days || 0)),
+    useBusinessDays: Boolean(input.useBusinessDays),
+    defaultFeePercent: Math.max(0, round2(input.defaultFeePercent || 0)),
+    isCustom: true,
+  }
+
+  return {
+    nextState: {
+      ...state,
+      settings: {
+        ...state.settings,
+        settlementRules: {
+          ...state.settings.settlementRules,
+          [key]: rule,
+        },
+      },
+    },
+    channelKey: key,
+  }
+}
+
+/**
+ * Deletes a custom payment channel from settlementRules (built-in channels cannot be deleted).
+ */
+export function deletePaymentChannel(state: AppState, channelKey: PaymentChannel): AppState {
+  if (BUILTIN_CHANNELS.includes(channelKey)) return state
+  if (!(channelKey in state.settings.settlementRules)) return state
+  const nextRules = { ...state.settings.settlementRules }
+  delete nextRules[channelKey]
+  return {
+    ...state,
+    settings: {
+      ...state.settings,
+      settlementRules: nextRules,
+    },
   }
 }

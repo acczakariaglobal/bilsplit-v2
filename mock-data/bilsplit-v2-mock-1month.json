@@ -1,0 +1,6699 @@
+{
+  "monthKey": "2026-12",
+  "bills": [
+    {
+      "id": "bill_rent_hq",
+      "name": "Sewa Kedai (Shah Alam HQ)",
+      "category": "rent",
+      "branch": "Shah Alam HQ",
+      "targetAmount": 4200,
+      "allocatedAmount": 4200,
+      "dueDay": 5,
+      "priority": "urgent",
+      "paid": true,
+      "createdAt": "2026-12-01T08:00:00.000Z",
+      "paidAt": "2026-12-05T09:30:00.000Z"
+    },
+    {
+      "id": "bill_rent_subang",
+      "name": "Sewa Kiosk (Subang Branch)",
+      "category": "rent",
+      "branch": "Subang Branch",
+      "targetAmount": 2600,
+      "allocatedAmount": 2600,
+      "dueDay": 7,
+      "priority": "urgent",
+      "paid": true,
+      "createdAt": "2026-12-01T08:01:00.000Z",
+      "paidAt": "2026-12-07T10:15:00.000Z"
+    },
+    {
+      "id": "bill_sup_fresh",
+      "name": "Pembekal Bahan Basah & Ayam",
+      "category": "suppliers",
+      "branch": "Shah Alam HQ",
+      "targetAmount": 9800,
+      "allocatedAmount": 9800,
+      "dueDay": 15,
+      "priority": "high",
+      "paid": true,
+      "createdAt": "2026-12-01T08:02:00.000Z",
+      "paidAt": "2026-12-15T16:00:00.000Z"
+    },
+    {
+      "id": "bill_sup_coffee",
+      "name": "Pembekal Kopi, Susu & Pembungkusan",
+      "category": "suppliers",
+      "branch": "Subang Branch",
+      "targetAmount": 5400,
+      "allocatedAmount": 5400,
+      "dueDay": 21,
+      "priority": "high",
+      "paid": false,
+      "createdAt": "2026-12-01T08:03:00.000Z"
+    },
+    {
+      "id": "bill_tnb",
+      "name": "Bil Elektrik TNB & Air Selangor",
+      "category": "utilities",
+      "branch": "Shah Alam HQ",
+      "targetAmount": 2450,
+      "allocatedAmount": 2450,
+      "dueDay": 22,
+      "priority": "high",
+      "paid": false,
+      "createdAt": "2026-12-01T08:04:00.000Z"
+    },
+    {
+      "id": "bill_salaries_hq",
+      "name": "Gaji Staf Shah Alam HQ (5 Pax)",
+      "category": "salaries",
+      "branch": "Shah Alam HQ",
+      "targetAmount": 11500,
+      "allocatedAmount": 11500,
+      "dueDay": 28,
+      "priority": "medium",
+      "paid": false,
+      "createdAt": "2026-12-01T08:05:00.000Z"
+    },
+    {
+      "id": "bill_salaries_sb",
+      "name": "Gaji Staf Subang Branch (3 Pax)",
+      "category": "salaries",
+      "branch": "Subang Branch",
+      "targetAmount": 6600,
+      "allocatedAmount": 6600,
+      "dueDay": 28,
+      "priority": "medium",
+      "paid": false,
+      "createdAt": "2026-12-01T08:06:00.000Z"
+    },
+    {
+      "id": "bill_pos_ads",
+      "name": "Unifi, Sistem POS & Iklan Sosial",
+      "category": "other",
+      "branch": "Shah Alam HQ",
+      "targetAmount": 1850,
+      "allocatedAmount": 1850,
+      "dueDay": 25,
+      "priority": "low",
+      "paid": false,
+      "createdAt": "2026-12-01T08:07:00.000Z"
+    }
+  ],
+  "sales": [
+    {
+      "id": "sale_050",
+      "date": "2026-12-19",
+      "branch": "Subang Branch",
+      "amount": 1524.68,
+      "grossAmount": 1623.6,
+      "totalFees": 98.92,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_197",
+          "channel": "cash",
+          "grossAmount": 402.6,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 402.6,
+          "expectedSettlementDate": "2026-12-20",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_198",
+          "channel": "duitnow_qr",
+          "grossAmount": 520.08,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 520.08,
+          "expectedSettlementDate": "2026-12-19",
+          "status": "received",
+          "receivedAmount": 520.08,
+          "receivedDate": "2026-12-19",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_199",
+          "channel": "card",
+          "grossAmount": 324.72,
+          "feeAmount": 4.87,
+          "refundAmount": 0,
+          "netExpectedAmount": 319.85,
+          "expectedSettlementDate": "2026-12-22",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_200",
+          "channel": "delivery_app",
+          "grossAmount": 376.2,
+          "feeAmount": 94.05,
+          "refundAmount": 0,
+          "netExpectedAmount": 282.15,
+          "expectedSettlementDate": "2026-12-22",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1067.28,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 1067.28,
+      "netCashBufferAdded": 1524.68,
+      "allocations": [],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-19T22:15:00.000Z"
+    },
+    {
+      "id": "sale_049",
+      "date": "2026-12-19",
+      "branch": "Shah Alam HQ",
+      "amount": 2728.27,
+      "grossAmount": 2893.44,
+      "totalFees": 165.17,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_193",
+          "channel": "cash",
+          "grossAmount": 726,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 726,
+          "expectedSettlementDate": "2026-12-20",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_194",
+          "channel": "duitnow_qr",
+          "grossAmount": 896.28,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 896.28,
+          "expectedSettlementDate": "2026-12-19",
+          "status": "received",
+          "receivedAmount": 896.28,
+          "receivedDate": "2026-12-19",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_195",
+          "channel": "card",
+          "grossAmount": 649.44,
+          "feeAmount": 9.74,
+          "refundAmount": 0,
+          "netExpectedAmount": 639.7,
+          "expectedSettlementDate": "2026-12-22",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_196",
+          "channel": "delivery_app",
+          "grossAmount": 621.72,
+          "feeAmount": 155.43,
+          "refundAmount": 0,
+          "netExpectedAmount": 466.29,
+          "expectedSettlementDate": "2026-12-22",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1909.79,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 1909.79,
+      "netCashBufferAdded": 2728.27,
+      "allocations": [],
+      "note": "Operasi hujung minggu + GrabFood/Foodpanda",
+      "createdAt": "2026-12-19T22:15:00.000Z"
+    },
+    {
+      "id": "sale_048",
+      "date": "2026-12-18",
+      "branch": "Subang Branch",
+      "amount": 1289.63,
+      "grossAmount": 1374,
+      "totalFees": 84.37,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_189",
+          "channel": "cash",
+          "grossAmount": 341,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 341,
+          "expectedSettlementDate": "2026-12-19",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_190",
+          "channel": "duitnow_qr",
+          "grossAmount": 437.2,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 437.2,
+          "expectedSettlementDate": "2026-12-18",
+          "status": "received",
+          "receivedAmount": 437.2,
+          "receivedDate": "2026-12-18",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_191",
+          "channel": "card",
+          "grossAmount": 274.8,
+          "feeAmount": 4.12,
+          "refundAmount": 0,
+          "netExpectedAmount": 270.68,
+          "expectedSettlementDate": "2026-12-22",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_192",
+          "channel": "delivery_app",
+          "grossAmount": 321,
+          "feeAmount": 80.25,
+          "refundAmount": 0,
+          "netExpectedAmount": 240.75,
+          "expectedSettlementDate": "2026-12-22",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 902.74,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 902.74,
+      "netCashBufferAdded": 1289.63,
+      "allocations": [],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-18T22:15:00.000Z"
+    },
+    {
+      "id": "sale_047",
+      "date": "2026-12-18",
+      "branch": "Shah Alam HQ",
+      "amount": 2323.41,
+      "grossAmount": 2465.6,
+      "totalFees": 142.19,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_185",
+          "channel": "cash",
+          "grossAmount": 622,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 622,
+          "expectedSettlementDate": "2026-12-19",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_186",
+          "channel": "duitnow_qr",
+          "grossAmount": 758.2,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 758.2,
+          "expectedSettlementDate": "2026-12-18",
+          "status": "received",
+          "receivedAmount": 758.2,
+          "receivedDate": "2026-12-18",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_187",
+          "channel": "card",
+          "grossAmount": 549.6,
+          "feeAmount": 8.24,
+          "refundAmount": 0,
+          "netExpectedAmount": 541.36,
+          "expectedSettlementDate": "2026-12-22",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_188",
+          "channel": "delivery_app",
+          "grossAmount": 535.8,
+          "feeAmount": 133.95,
+          "refundAmount": 0,
+          "netExpectedAmount": 401.85,
+          "expectedSettlementDate": "2026-12-22",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1626.39,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 1626.39,
+      "netCashBufferAdded": 2323.41,
+      "allocations": [],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-18T22:15:00.000Z"
+    },
+    {
+      "id": "sale_046",
+      "date": "2026-12-17",
+      "branch": "Shah Alam HQ",
+      "amount": 1855.97,
+      "grossAmount": 1986.8,
+      "totalFees": 112.33,
+      "totalRefunds": 18.5,
+      "paymentLines": [
+        {
+          "id": "pay_181",
+          "channel": "cash",
+          "grossAmount": 496,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 496,
+          "expectedSettlementDate": "2026-12-18",
+          "status": "received",
+          "receivedAmount": 496,
+          "receivedDate": "2026-12-18",
+          "varianceAmount": 0,
+          "depositId": "dep_130"
+        },
+        {
+          "id": "pay_182",
+          "channel": "duitnow_qr",
+          "grossAmount": 619.6,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 619.6,
+          "expectedSettlementDate": "2026-12-17",
+          "status": "received",
+          "receivedAmount": 619.6,
+          "receivedDate": "2026-12-17",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_183",
+          "channel": "card",
+          "grossAmount": 448.8,
+          "feeAmount": 6.73,
+          "refundAmount": 0,
+          "netExpectedAmount": 442.07,
+          "expectedSettlementDate": "2026-12-21",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_184",
+          "channel": "delivery_app",
+          "grossAmount": 422.4,
+          "feeAmount": 105.6,
+          "refundAmount": 18.5,
+          "netExpectedAmount": 298.3,
+          "expectedSettlementDate": "2026-12-21",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1299.18,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 1299.18,
+      "netCashBufferAdded": 1855.97,
+      "allocations": [],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-17T22:15:00.000Z"
+    },
+    {
+      "id": "sale_045",
+      "date": "2026-12-16",
+      "branch": "Subang Branch",
+      "amount": 1188.7,
+      "grossAmount": 1266,
+      "totalFees": 77.3,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_177",
+          "channel": "cash",
+          "grossAmount": 314,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 314,
+          "expectedSettlementDate": "2026-12-17",
+          "status": "received",
+          "receivedAmount": 314,
+          "receivedDate": "2026-12-17",
+          "varianceAmount": 0,
+          "depositId": "dep_129"
+        },
+        {
+          "id": "pay_178",
+          "channel": "duitnow_qr",
+          "grossAmount": 404.8,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 404.8,
+          "expectedSettlementDate": "2026-12-16",
+          "status": "received",
+          "receivedAmount": 404.8,
+          "receivedDate": "2026-12-16",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_179",
+          "channel": "card",
+          "grossAmount": 253.2,
+          "feeAmount": 3.8,
+          "refundAmount": 0,
+          "netExpectedAmount": 249.4,
+          "expectedSettlementDate": "2026-12-18",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_180",
+          "channel": "delivery_app",
+          "grossAmount": 294,
+          "feeAmount": 73.5,
+          "refundAmount": 0,
+          "netExpectedAmount": 220.5,
+          "expectedSettlementDate": "2026-12-18",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 832.09,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 832.09,
+      "netCashBufferAdded": 1188.7,
+      "allocations": [],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-16T22:15:00.000Z"
+    },
+    {
+      "id": "sale_044",
+      "date": "2026-12-16",
+      "branch": "Shah Alam HQ",
+      "amount": 2131,
+      "grossAmount": 2260.4,
+      "totalFees": 129.4,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_173",
+          "channel": "cash",
+          "grossAmount": 568,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 568,
+          "expectedSettlementDate": "2026-12-17",
+          "status": "received",
+          "receivedAmount": 568,
+          "receivedDate": "2026-12-17",
+          "varianceAmount": 0,
+          "depositId": "dep_128"
+        },
+        {
+          "id": "pay_174",
+          "channel": "duitnow_qr",
+          "grossAmount": 698.8,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 698.8,
+          "expectedSettlementDate": "2026-12-16",
+          "status": "received",
+          "receivedAmount": 698.8,
+          "receivedDate": "2026-12-16",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_175",
+          "channel": "card",
+          "grossAmount": 506.4,
+          "feeAmount": 7.6,
+          "refundAmount": 0,
+          "netExpectedAmount": 498.8,
+          "expectedSettlementDate": "2026-12-18",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_176",
+          "channel": "delivery_app",
+          "grossAmount": 487.2,
+          "feeAmount": 121.8,
+          "refundAmount": 0,
+          "netExpectedAmount": 365.4,
+          "expectedSettlementDate": "2026-12-18",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1491.7,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 1491.7,
+      "netCashBufferAdded": 2131,
+      "allocations": [],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-16T22:15:00.000Z"
+    },
+    {
+      "id": "sale_043",
+      "date": "2026-12-15",
+      "branch": "Shah Alam HQ",
+      "amount": 2387.54,
+      "grossAmount": 2534,
+      "totalFees": 146.46,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_169",
+          "channel": "cash",
+          "grossAmount": 640,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 640,
+          "expectedSettlementDate": "2026-12-16",
+          "status": "received",
+          "receivedAmount": 640,
+          "receivedDate": "2026-12-16",
+          "varianceAmount": 0,
+          "depositId": "dep_127"
+        },
+        {
+          "id": "pay_170",
+          "channel": "duitnow_qr",
+          "grossAmount": 778,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 778,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 778,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_171",
+          "channel": "card",
+          "grossAmount": 564,
+          "feeAmount": 8.46,
+          "refundAmount": 0,
+          "netExpectedAmount": 555.54,
+          "expectedSettlementDate": "2026-12-17",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_172",
+          "channel": "delivery_app",
+          "grossAmount": 552,
+          "feeAmount": 138,
+          "refundAmount": 0,
+          "netExpectedAmount": 414,
+          "expectedSettlementDate": "2026-12-17",
+          "status": "expected",
+          "receivedAmount": 0,
+          "varianceAmount": 0
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1671.28,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 1671.28,
+      "netCashBufferAdded": 2387.54,
+      "allocations": [],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-15T22:15:00.000Z"
+    },
+    {
+      "id": "sale_042",
+      "date": "2026-12-14",
+      "branch": "Subang Branch",
+      "amount": 1087.78,
+      "grossAmount": 1158,
+      "totalFees": 70.22,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_165",
+          "channel": "cash",
+          "grossAmount": 287,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 287,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 287,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_124"
+        },
+        {
+          "id": "pay_166",
+          "channel": "duitnow_qr",
+          "grossAmount": 372.4,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 372.4,
+          "expectedSettlementDate": "2026-12-14",
+          "status": "received",
+          "receivedAmount": 372.4,
+          "receivedDate": "2026-12-14",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_167",
+          "channel": "card",
+          "grossAmount": 231.6,
+          "feeAmount": 3.47,
+          "refundAmount": 0,
+          "netExpectedAmount": 228.13,
+          "expectedSettlementDate": "2026-12-16",
+          "status": "received",
+          "receivedAmount": 228.13,
+          "receivedDate": "2026-12-16",
+          "varianceAmount": 0,
+          "depositId": "dep_125"
+        },
+        {
+          "id": "pay_168",
+          "channel": "delivery_app",
+          "grossAmount": 267,
+          "feeAmount": 66.75,
+          "refundAmount": 0,
+          "netExpectedAmount": 200.25,
+          "expectedSettlementDate": "2026-12-16",
+          "status": "received",
+          "receivedAmount": 200.25,
+          "receivedDate": "2026-12-16",
+          "varianceAmount": 0,
+          "depositId": "dep_126"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 761.45,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 761.45,
+      "netCashBufferAdded": 1087.78,
+      "allocations": [],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-14T22:15:00.000Z"
+    },
+    {
+      "id": "sale_041",
+      "date": "2026-12-14",
+      "branch": "Shah Alam HQ",
+      "amount": 1938.6,
+      "grossAmount": 2055.2,
+      "totalFees": 116.6,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_161",
+          "channel": "cash",
+          "grossAmount": 514,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 514,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 514,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_121"
+        },
+        {
+          "id": "pay_162",
+          "channel": "duitnow_qr",
+          "grossAmount": 639.4,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 639.4,
+          "expectedSettlementDate": "2026-12-14",
+          "status": "received",
+          "receivedAmount": 639.4,
+          "receivedDate": "2026-12-14",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_163",
+          "channel": "card",
+          "grossAmount": 463.2,
+          "feeAmount": 6.95,
+          "refundAmount": 0,
+          "netExpectedAmount": 456.25,
+          "expectedSettlementDate": "2026-12-16",
+          "status": "received",
+          "receivedAmount": 456.25,
+          "receivedDate": "2026-12-16",
+          "varianceAmount": 0,
+          "depositId": "dep_122"
+        },
+        {
+          "id": "pay_164",
+          "channel": "delivery_app",
+          "grossAmount": 438.6,
+          "feeAmount": 109.65,
+          "refundAmount": 0,
+          "netExpectedAmount": 328.95,
+          "expectedSettlementDate": "2026-12-16",
+          "status": "needs_review",
+          "receivedAmount": 306.45,
+          "receivedDate": "2026-12-16",
+          "varianceAmount": -22.5,
+          "depositId": "dep_123",
+          "reviewNote": "Perbezaan RM -22.50 pada deposit GF-20261216-VAR"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1357.02,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 1357.02,
+      "netCashBufferAdded": 1938.6,
+      "allocations": [],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-14T22:15:00.000Z"
+    },
+    {
+      "id": "sale_040",
+      "date": "2026-12-13",
+      "branch": "Subang Branch",
+      "amount": 1613.49,
+      "grossAmount": 1718.64,
+      "totalFees": 105.15,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_157",
+          "channel": "cash",
+          "grossAmount": 426.36,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 426.36,
+          "expectedSettlementDate": "2026-12-14",
+          "status": "received",
+          "receivedAmount": 426.36,
+          "receivedDate": "2026-12-14",
+          "varianceAmount": 0,
+          "depositId": "dep_118"
+        },
+        {
+          "id": "pay_158",
+          "channel": "duitnow_qr",
+          "grossAmount": 548.59,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 548.59,
+          "expectedSettlementDate": "2026-12-13",
+          "status": "received",
+          "receivedAmount": 548.59,
+          "receivedDate": "2026-12-13",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_159",
+          "channel": "card",
+          "grossAmount": 343.73,
+          "feeAmount": 5.16,
+          "refundAmount": 0,
+          "netExpectedAmount": 338.57,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 338.57,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_119"
+        },
+        {
+          "id": "pay_160",
+          "channel": "delivery_app",
+          "grossAmount": 399.96,
+          "feeAmount": 99.99,
+          "refundAmount": 0,
+          "netExpectedAmount": 299.97,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 299.97,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_120"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1129.44,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 1129.44,
+      "netCashBufferAdded": 1613.49,
+      "allocations": [],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-13T22:15:00.000Z"
+    },
+    {
+      "id": "sale_039",
+      "date": "2026-12-13",
+      "branch": "Shah Alam HQ",
+      "amount": 2897.59,
+      "grossAmount": 3074.02,
+      "totalFees": 176.43,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_153",
+          "channel": "cash",
+          "grossAmount": 773.52,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 773.52,
+          "expectedSettlementDate": "2026-12-14",
+          "status": "received",
+          "receivedAmount": 773.52,
+          "receivedDate": "2026-12-14",
+          "varianceAmount": 0,
+          "depositId": "dep_115"
+        },
+        {
+          "id": "pay_154",
+          "channel": "duitnow_qr",
+          "grossAmount": 948.55,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 948.55,
+          "expectedSettlementDate": "2026-12-13",
+          "status": "received",
+          "receivedAmount": 948.55,
+          "receivedDate": "2026-12-13",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_155",
+          "channel": "card",
+          "grossAmount": 687.46,
+          "feeAmount": 10.31,
+          "refundAmount": 0,
+          "netExpectedAmount": 677.15,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 677.15,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_116"
+        },
+        {
+          "id": "pay_156",
+          "channel": "delivery_app",
+          "grossAmount": 664.49,
+          "feeAmount": 166.12,
+          "refundAmount": 0,
+          "netExpectedAmount": 498.37,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 498.37,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_117"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 2028.31,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 2028.31,
+      "netCashBufferAdded": 2897.59,
+      "allocations": [],
+      "note": "Operasi hujung minggu + GrabFood/Foodpanda",
+      "createdAt": "2026-12-13T22:15:00.000Z"
+    },
+    {
+      "id": "sale_038",
+      "date": "2026-12-12",
+      "branch": "Subang Branch",
+      "amount": 1302.64,
+      "grossAmount": 1386,
+      "totalFees": 83.36,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_149",
+          "channel": "cash",
+          "grossAmount": 343.2,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 343.2,
+          "expectedSettlementDate": "2026-12-13",
+          "status": "received",
+          "receivedAmount": 343.2,
+          "receivedDate": "2026-12-13",
+          "varianceAmount": 0,
+          "depositId": "dep_112"
+        },
+        {
+          "id": "pay_150",
+          "channel": "duitnow_qr",
+          "grossAmount": 448.8,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 448.8,
+          "expectedSettlementDate": "2026-12-12",
+          "status": "received",
+          "receivedAmount": 448.8,
+          "receivedDate": "2026-12-12",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_151",
+          "channel": "card",
+          "grossAmount": 277.2,
+          "feeAmount": 4.16,
+          "refundAmount": 0,
+          "netExpectedAmount": 273.04,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 273.04,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_113"
+        },
+        {
+          "id": "pay_152",
+          "channel": "delivery_app",
+          "grossAmount": 316.8,
+          "feeAmount": 79.2,
+          "refundAmount": 0,
+          "netExpectedAmount": 237.6,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 237.6,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_114"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 911.85,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 911.85,
+      "netCashBufferAdded": 1302.64,
+      "allocations": [],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-12T22:15:00.000Z"
+    },
+    {
+      "id": "sale_037",
+      "date": "2026-12-12",
+      "branch": "Shah Alam HQ",
+      "amount": 2304.98,
+      "grossAmount": 2442,
+      "totalFees": 137.02,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_145",
+          "channel": "cash",
+          "grossAmount": 607.2,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 607.2,
+          "expectedSettlementDate": "2026-12-13",
+          "status": "received",
+          "receivedAmount": 607.2,
+          "receivedDate": "2026-12-13",
+          "varianceAmount": 0,
+          "depositId": "dep_109"
+        },
+        {
+          "id": "pay_146",
+          "channel": "duitnow_qr",
+          "grossAmount": 765.6,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 765.6,
+          "expectedSettlementDate": "2026-12-12",
+          "status": "received",
+          "receivedAmount": 765.6,
+          "receivedDate": "2026-12-12",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_147",
+          "channel": "card",
+          "grossAmount": 554.4,
+          "feeAmount": 8.32,
+          "refundAmount": 0,
+          "netExpectedAmount": 546.08,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 546.08,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_110"
+        },
+        {
+          "id": "pay_148",
+          "channel": "delivery_app",
+          "grossAmount": 514.8,
+          "feeAmount": 128.7,
+          "refundAmount": 0,
+          "netExpectedAmount": 386.1,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 386.1,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_111"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1613.49,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 1613.49,
+      "netCashBufferAdded": 2304.98,
+      "allocations": [],
+      "note": "Operasi hujung minggu + GrabFood/Foodpanda",
+      "createdAt": "2026-12-12T22:15:00.000Z"
+    },
+    {
+      "id": "sale_036",
+      "date": "2026-12-11",
+      "branch": "Shah Alam HQ",
+      "amount": 2002.74,
+      "grossAmount": 2123.6,
+      "totalFees": 120.86,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_141",
+          "channel": "cash",
+          "grossAmount": 532,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 532,
+          "expectedSettlementDate": "2026-12-12",
+          "status": "received",
+          "receivedAmount": 532,
+          "receivedDate": "2026-12-12",
+          "varianceAmount": 0,
+          "depositId": "dep_106"
+        },
+        {
+          "id": "pay_142",
+          "channel": "duitnow_qr",
+          "grossAmount": 659.2,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 659.2,
+          "expectedSettlementDate": "2026-12-11",
+          "status": "received",
+          "receivedAmount": 659.2,
+          "receivedDate": "2026-12-11",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_143",
+          "channel": "card",
+          "grossAmount": 477.6,
+          "feeAmount": 7.16,
+          "refundAmount": 0,
+          "netExpectedAmount": 470.44,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 470.44,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_107"
+        },
+        {
+          "id": "pay_144",
+          "channel": "delivery_app",
+          "grossAmount": 454.8,
+          "feeAmount": 113.7,
+          "refundAmount": 0,
+          "netExpectedAmount": 341.1,
+          "expectedSettlementDate": "2026-12-15",
+          "status": "received",
+          "receivedAmount": 341.1,
+          "receivedDate": "2026-12-15",
+          "varianceAmount": 0,
+          "depositId": "dep_108"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1401.92,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 1401.92,
+      "netCashBufferAdded": 2002.74,
+      "allocations": [],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-11T22:15:00.000Z"
+    },
+    {
+      "id": "sale_035",
+      "date": "2026-12-10",
+      "branch": "Subang Branch",
+      "amount": 1255.99,
+      "grossAmount": 1338,
+      "totalFees": 82.01,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_137",
+          "channel": "cash",
+          "grossAmount": 332,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 332,
+          "expectedSettlementDate": "2026-12-11",
+          "status": "received",
+          "receivedAmount": 332,
+          "receivedDate": "2026-12-11",
+          "varianceAmount": 0,
+          "depositId": "dep_103"
+        },
+        {
+          "id": "pay_138",
+          "channel": "duitnow_qr",
+          "grossAmount": 426.4,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 426.4,
+          "expectedSettlementDate": "2026-12-10",
+          "status": "received",
+          "receivedAmount": 426.4,
+          "receivedDate": "2026-12-10",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_139",
+          "channel": "card",
+          "grossAmount": 267.6,
+          "feeAmount": 4.01,
+          "refundAmount": 0,
+          "netExpectedAmount": 263.59,
+          "expectedSettlementDate": "2026-12-14",
+          "status": "received",
+          "receivedAmount": 263.59,
+          "receivedDate": "2026-12-14",
+          "varianceAmount": 0,
+          "depositId": "dep_104"
+        },
+        {
+          "id": "pay_140",
+          "channel": "delivery_app",
+          "grossAmount": 312,
+          "feeAmount": 78,
+          "refundAmount": 0,
+          "netExpectedAmount": 234,
+          "expectedSettlementDate": "2026-12-14",
+          "status": "received",
+          "receivedAmount": 234,
+          "receivedDate": "2026-12-14",
+          "varianceAmount": 0,
+          "depositId": "dep_105"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 879.19,
+      "totalAllocatedToBills": 0,
+      "surplusToBuffer": 879.19,
+      "netCashBufferAdded": 1255.99,
+      "allocations": [],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-10T22:15:00.000Z"
+    },
+    {
+      "id": "sale_034",
+      "date": "2026-12-10",
+      "branch": "Shah Alam HQ",
+      "amount": 2259.27,
+      "grossAmount": 2397.2,
+      "totalFees": 137.93,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_133",
+          "channel": "cash",
+          "grossAmount": 604,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 604,
+          "expectedSettlementDate": "2026-12-11",
+          "status": "received",
+          "receivedAmount": 604,
+          "receivedDate": "2026-12-11",
+          "varianceAmount": 0,
+          "depositId": "dep_100"
+        },
+        {
+          "id": "pay_134",
+          "channel": "duitnow_qr",
+          "grossAmount": 738.4,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 738.4,
+          "expectedSettlementDate": "2026-12-10",
+          "status": "received",
+          "receivedAmount": 738.4,
+          "receivedDate": "2026-12-10",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_135",
+          "channel": "card",
+          "grossAmount": 535.2,
+          "feeAmount": 8.03,
+          "refundAmount": 0,
+          "netExpectedAmount": 527.17,
+          "expectedSettlementDate": "2026-12-14",
+          "status": "received",
+          "receivedAmount": 527.17,
+          "receivedDate": "2026-12-14",
+          "varianceAmount": 0,
+          "depositId": "dep_101"
+        },
+        {
+          "id": "pay_136",
+          "channel": "delivery_app",
+          "grossAmount": 519.6,
+          "feeAmount": 129.9,
+          "refundAmount": 0,
+          "netExpectedAmount": 389.7,
+          "expectedSettlementDate": "2026-12-14",
+          "status": "received",
+          "receivedAmount": 389.7,
+          "receivedDate": "2026-12-14",
+          "varianceAmount": 0,
+          "depositId": "dep_102"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1581.49,
+      "totalAllocatedToBills": 746.18,
+      "surplusToBuffer": 835.31,
+      "netCashBufferAdded": 1513.09,
+      "allocations": [
+        {
+          "billId": "bill_pos_ads",
+          "billName": "Unifi, Sistem POS & Iklan Sosial",
+          "amount": 746.18,
+          "beforeAmount": 1103.82,
+          "afterAmount": 1850,
+          "targetAmount": 1850,
+          "reachedFull": true
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-10T22:15:00.000Z"
+    },
+    {
+      "id": "sale_033",
+      "date": "2026-12-09",
+      "branch": "Shah Alam HQ",
+      "amount": 1810.33,
+      "grossAmount": 1918.4,
+      "totalFees": 108.07,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_129",
+          "channel": "cash",
+          "grossAmount": 478,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 478,
+          "expectedSettlementDate": "2026-12-10",
+          "status": "received",
+          "receivedAmount": 478,
+          "receivedDate": "2026-12-10",
+          "varianceAmount": 0,
+          "depositId": "dep_097"
+        },
+        {
+          "id": "pay_130",
+          "channel": "duitnow_qr",
+          "grossAmount": 599.8,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 599.8,
+          "expectedSettlementDate": "2026-12-09",
+          "status": "received",
+          "receivedAmount": 599.8,
+          "receivedDate": "2026-12-09",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_131",
+          "channel": "card",
+          "grossAmount": 434.4,
+          "feeAmount": 6.52,
+          "refundAmount": 0,
+          "netExpectedAmount": 427.88,
+          "expectedSettlementDate": "2026-12-11",
+          "status": "received",
+          "receivedAmount": 427.88,
+          "receivedDate": "2026-12-11",
+          "varianceAmount": 0,
+          "depositId": "dep_098"
+        },
+        {
+          "id": "pay_132",
+          "channel": "delivery_app",
+          "grossAmount": 406.2,
+          "feeAmount": 101.55,
+          "refundAmount": 0,
+          "netExpectedAmount": 304.65,
+          "expectedSettlementDate": "2026-12-11",
+          "status": "received",
+          "receivedAmount": 304.65,
+          "receivedDate": "2026-12-11",
+          "varianceAmount": 0,
+          "depositId": "dep_099"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1267.23,
+      "totalAllocatedToBills": 1267.23,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 543.1,
+      "allocations": [
+        {
+          "billId": "bill_salaries_sb",
+          "billName": "Gaji Staf Subang Branch (3 Pax)",
+          "amount": 163.41,
+          "beforeAmount": 6436.59,
+          "afterAmount": 6600,
+          "targetAmount": 6600,
+          "reachedFull": true
+        },
+        {
+          "billId": "bill_pos_ads",
+          "billName": "Unifi, Sistem POS & Iklan Sosial",
+          "amount": 1103.82,
+          "beforeAmount": 0,
+          "afterAmount": 1103.82,
+          "targetAmount": 1850,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-09T22:15:00.000Z"
+    },
+    {
+      "id": "sale_032",
+      "date": "2026-12-08",
+      "branch": "Subang Branch",
+      "amount": 1155.06,
+      "grossAmount": 1230,
+      "totalFees": 74.94,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_125",
+          "channel": "cash",
+          "grossAmount": 305,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 305,
+          "expectedSettlementDate": "2026-12-09",
+          "status": "received",
+          "receivedAmount": 305,
+          "receivedDate": "2026-12-09",
+          "varianceAmount": 0,
+          "depositId": "dep_094"
+        },
+        {
+          "id": "pay_126",
+          "channel": "duitnow_qr",
+          "grossAmount": 394,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 394,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 394,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_127",
+          "channel": "card",
+          "grossAmount": 246,
+          "feeAmount": 3.69,
+          "refundAmount": 0,
+          "netExpectedAmount": 242.31,
+          "expectedSettlementDate": "2026-12-10",
+          "status": "received",
+          "receivedAmount": 242.31,
+          "receivedDate": "2026-12-10",
+          "varianceAmount": 0,
+          "depositId": "dep_095"
+        },
+        {
+          "id": "pay_128",
+          "channel": "delivery_app",
+          "grossAmount": 285,
+          "feeAmount": 71.25,
+          "refundAmount": 0,
+          "netExpectedAmount": 213.75,
+          "expectedSettlementDate": "2026-12-10",
+          "status": "received",
+          "receivedAmount": 213.75,
+          "receivedDate": "2026-12-10",
+          "varianceAmount": 0,
+          "depositId": "dep_096"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 808.54,
+      "totalAllocatedToBills": 808.54,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 346.52,
+      "allocations": [
+        {
+          "billId": "bill_salaries_sb",
+          "billName": "Gaji Staf Subang Branch (3 Pax)",
+          "amount": 808.54,
+          "beforeAmount": 5628.05,
+          "afterAmount": 6436.59,
+          "targetAmount": 6600,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-08T22:15:00.000Z"
+    },
+    {
+      "id": "sale_031",
+      "date": "2026-12-08",
+      "branch": "Shah Alam HQ",
+      "amount": 2048.37,
+      "grossAmount": 2192,
+      "totalFees": 125.13,
+      "totalRefunds": 18.5,
+      "paymentLines": [
+        {
+          "id": "pay_121",
+          "channel": "cash",
+          "grossAmount": 550,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 550,
+          "expectedSettlementDate": "2026-12-09",
+          "status": "received",
+          "receivedAmount": 550,
+          "receivedDate": "2026-12-09",
+          "varianceAmount": 0,
+          "depositId": "dep_091"
+        },
+        {
+          "id": "pay_122",
+          "channel": "duitnow_qr",
+          "grossAmount": 679,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 679,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 679,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_123",
+          "channel": "card",
+          "grossAmount": 492,
+          "feeAmount": 7.38,
+          "refundAmount": 0,
+          "netExpectedAmount": 484.62,
+          "expectedSettlementDate": "2026-12-10",
+          "status": "received",
+          "receivedAmount": 484.62,
+          "receivedDate": "2026-12-10",
+          "varianceAmount": 0,
+          "depositId": "dep_092"
+        },
+        {
+          "id": "pay_124",
+          "channel": "delivery_app",
+          "grossAmount": 471,
+          "feeAmount": 117.75,
+          "refundAmount": 18.5,
+          "netExpectedAmount": 334.75,
+          "expectedSettlementDate": "2026-12-10",
+          "status": "received",
+          "receivedAmount": 334.75,
+          "receivedDate": "2026-12-10",
+          "varianceAmount": 0,
+          "depositId": "dep_093"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1433.86,
+      "totalAllocatedToBills": 1433.86,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 614.51,
+      "allocations": [
+        {
+          "billId": "bill_salaries_sb",
+          "billName": "Gaji Staf Subang Branch (3 Pax)",
+          "amount": 1433.86,
+          "beforeAmount": 4194.19,
+          "afterAmount": 5628.05,
+          "targetAmount": 6600,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-08T22:15:00.000Z"
+    },
+    {
+      "id": "sale_030",
+      "date": "2026-12-07",
+      "branch": "Shah Alam HQ",
+      "amount": 2323.41,
+      "grossAmount": 2465.6,
+      "totalFees": 142.19,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_117",
+          "channel": "cash",
+          "grossAmount": 622,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 622,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 622,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_088"
+        },
+        {
+          "id": "pay_118",
+          "channel": "duitnow_qr",
+          "grossAmount": 758.2,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 758.2,
+          "expectedSettlementDate": "2026-12-07",
+          "status": "received",
+          "receivedAmount": 758.2,
+          "receivedDate": "2026-12-07",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_119",
+          "channel": "card",
+          "grossAmount": 549.6,
+          "feeAmount": 8.24,
+          "refundAmount": 0,
+          "netExpectedAmount": 541.36,
+          "expectedSettlementDate": "2026-12-09",
+          "status": "received",
+          "receivedAmount": 541.36,
+          "receivedDate": "2026-12-09",
+          "varianceAmount": 0,
+          "depositId": "dep_089"
+        },
+        {
+          "id": "pay_120",
+          "channel": "delivery_app",
+          "grossAmount": 535.8,
+          "feeAmount": 133.95,
+          "refundAmount": 0,
+          "netExpectedAmount": 401.85,
+          "expectedSettlementDate": "2026-12-09",
+          "status": "received",
+          "receivedAmount": 401.85,
+          "receivedDate": "2026-12-09",
+          "varianceAmount": 0,
+          "depositId": "dep_090"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1626.39,
+      "totalAllocatedToBills": 1626.39,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 697.02,
+      "allocations": [
+        {
+          "billId": "bill_salaries_sb",
+          "billName": "Gaji Staf Subang Branch (3 Pax)",
+          "amount": 1626.39,
+          "beforeAmount": 2567.8,
+          "afterAmount": 4194.19,
+          "targetAmount": 6600,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-07T22:15:00.000Z"
+    },
+    {
+      "id": "sale_029",
+      "date": "2026-12-06",
+      "branch": "Subang Branch",
+      "amount": 1391.46,
+      "grossAmount": 1481.04,
+      "totalFees": 89.58,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_113",
+          "channel": "cash",
+          "grossAmount": 366.96,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 366.96,
+          "expectedSettlementDate": "2026-12-07",
+          "status": "received",
+          "receivedAmount": 366.96,
+          "receivedDate": "2026-12-07",
+          "varianceAmount": 0,
+          "depositId": "dep_085"
+        },
+        {
+          "id": "pay_114",
+          "channel": "duitnow_qr",
+          "grossAmount": 477.31,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 477.31,
+          "expectedSettlementDate": "2026-12-06",
+          "status": "received",
+          "receivedAmount": 477.31,
+          "receivedDate": "2026-12-06",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_115",
+          "channel": "card",
+          "grossAmount": 296.21,
+          "feeAmount": 4.44,
+          "refundAmount": 0,
+          "netExpectedAmount": 291.77,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 291.77,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_086"
+        },
+        {
+          "id": "pay_116",
+          "channel": "delivery_app",
+          "grossAmount": 340.56,
+          "feeAmount": 85.14,
+          "refundAmount": 0,
+          "netExpectedAmount": 255.42,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 255.42,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_087"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 974.02,
+      "totalAllocatedToBills": 974.02,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 417.44,
+      "allocations": [
+        {
+          "billId": "bill_salaries_sb",
+          "billName": "Gaji Staf Subang Branch (3 Pax)",
+          "amount": 974.02,
+          "beforeAmount": 1593.78,
+          "afterAmount": 2567.8,
+          "targetAmount": 6600,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-06T22:15:00.000Z"
+    },
+    {
+      "id": "sale_028",
+      "date": "2026-12-06",
+      "branch": "Shah Alam HQ",
+      "amount": 2474.3,
+      "grossAmount": 2622.58,
+      "totalFees": 148.28,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_109",
+          "channel": "cash",
+          "grossAmount": 654.72,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 654.72,
+          "expectedSettlementDate": "2026-12-07",
+          "status": "received",
+          "receivedAmount": 654.72,
+          "receivedDate": "2026-12-07",
+          "varianceAmount": 0,
+          "depositId": "dep_082"
+        },
+        {
+          "id": "pay_110",
+          "channel": "duitnow_qr",
+          "grossAmount": 817.87,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 817.87,
+          "expectedSettlementDate": "2026-12-06",
+          "status": "received",
+          "receivedAmount": 817.87,
+          "receivedDate": "2026-12-06",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_111",
+          "channel": "card",
+          "grossAmount": 592.42,
+          "feeAmount": 8.89,
+          "refundAmount": 0,
+          "netExpectedAmount": 583.53,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 583.53,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_083"
+        },
+        {
+          "id": "pay_112",
+          "channel": "delivery_app",
+          "grossAmount": 557.57,
+          "feeAmount": 139.39,
+          "refundAmount": 0,
+          "netExpectedAmount": 418.18,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 418.18,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_084"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1732.01,
+      "totalAllocatedToBills": 1732.01,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 742.29,
+      "allocations": [
+        {
+          "billId": "bill_salaries_hq",
+          "billName": "Gaji Staf Shah Alam HQ (5 Pax)",
+          "amount": 138.23,
+          "beforeAmount": 11361.77,
+          "afterAmount": 11500,
+          "targetAmount": 11500,
+          "reachedFull": true
+        },
+        {
+          "billId": "bill_salaries_sb",
+          "billName": "Gaji Staf Subang Branch (3 Pax)",
+          "amount": 1593.78,
+          "beforeAmount": 0,
+          "afterAmount": 1593.78,
+          "targetAmount": 6600,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi hujung minggu + GrabFood/Foodpanda",
+      "createdAt": "2026-12-06T22:15:00.000Z"
+    },
+    {
+      "id": "sale_027",
+      "date": "2026-12-05",
+      "branch": "Subang Branch",
+      "amount": 1569.09,
+      "grossAmount": 1671.12,
+      "totalFees": 102.03,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_105",
+          "channel": "cash",
+          "grossAmount": 414.48,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 414.48,
+          "expectedSettlementDate": "2026-12-06",
+          "status": "received",
+          "receivedAmount": 414.48,
+          "receivedDate": "2026-12-06",
+          "varianceAmount": 0,
+          "depositId": "dep_079"
+        },
+        {
+          "id": "pay_106",
+          "channel": "duitnow_qr",
+          "grossAmount": 534.34,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 534.34,
+          "expectedSettlementDate": "2026-12-05",
+          "status": "received",
+          "receivedAmount": 534.34,
+          "receivedDate": "2026-12-05",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_107",
+          "channel": "card",
+          "grossAmount": 334.22,
+          "feeAmount": 5.01,
+          "refundAmount": 0,
+          "netExpectedAmount": 329.21,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 329.21,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_080"
+        },
+        {
+          "id": "pay_108",
+          "channel": "delivery_app",
+          "grossAmount": 388.08,
+          "feeAmount": 97.02,
+          "refundAmount": 0,
+          "netExpectedAmount": 291.06,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 291.06,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_081"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1098.36,
+      "totalAllocatedToBills": 1098.36,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 470.73,
+      "allocations": [
+        {
+          "billId": "bill_salaries_hq",
+          "billName": "Gaji Staf Shah Alam HQ (5 Pax)",
+          "amount": 1098.36,
+          "beforeAmount": 10263.41,
+          "afterAmount": 11361.77,
+          "targetAmount": 11500,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-05T22:15:00.000Z"
+    },
+    {
+      "id": "sale_026",
+      "date": "2026-12-05",
+      "branch": "Shah Alam HQ",
+      "amount": 2812.92,
+      "grossAmount": 2983.73,
+      "totalFees": 170.81,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_101",
+          "channel": "cash",
+          "grossAmount": 749.76,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 749.76,
+          "expectedSettlementDate": "2026-12-06",
+          "status": "received",
+          "receivedAmount": 749.76,
+          "receivedDate": "2026-12-06",
+          "varianceAmount": 0,
+          "depositId": "dep_076"
+        },
+        {
+          "id": "pay_102",
+          "channel": "duitnow_qr",
+          "grossAmount": 922.42,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 922.42,
+          "expectedSettlementDate": "2026-12-05",
+          "status": "received",
+          "receivedAmount": 922.42,
+          "receivedDate": "2026-12-05",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_103",
+          "channel": "card",
+          "grossAmount": 668.45,
+          "feeAmount": 10.03,
+          "refundAmount": 0,
+          "netExpectedAmount": 658.42,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 658.42,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_077"
+        },
+        {
+          "id": "pay_104",
+          "channel": "delivery_app",
+          "grossAmount": 643.1,
+          "feeAmount": 160.78,
+          "refundAmount": 0,
+          "netExpectedAmount": 482.32,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 482.32,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_078"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1969.04,
+      "totalAllocatedToBills": 1969.04,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 843.88,
+      "allocations": [
+        {
+          "billId": "bill_salaries_hq",
+          "billName": "Gaji Staf Shah Alam HQ (5 Pax)",
+          "amount": 1969.04,
+          "beforeAmount": 8294.37,
+          "afterAmount": 10263.41,
+          "targetAmount": 11500,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi hujung minggu + GrabFood/Foodpanda",
+      "createdAt": "2026-12-05T22:15:00.000Z"
+    },
+    {
+      "id": "sale_025",
+      "date": "2026-12-04",
+      "branch": "Subang Branch",
+      "amount": 1323.27,
+      "grossAmount": 1410,
+      "totalFees": 86.73,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_097",
+          "channel": "cash",
+          "grossAmount": 350,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 350,
+          "expectedSettlementDate": "2026-12-05",
+          "status": "received",
+          "receivedAmount": 350,
+          "receivedDate": "2026-12-05",
+          "varianceAmount": 0,
+          "depositId": "dep_073"
+        },
+        {
+          "id": "pay_098",
+          "channel": "duitnow_qr",
+          "grossAmount": 448,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 448,
+          "expectedSettlementDate": "2026-12-04",
+          "status": "received",
+          "receivedAmount": 448,
+          "receivedDate": "2026-12-04",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_099",
+          "channel": "card",
+          "grossAmount": 282,
+          "feeAmount": 4.23,
+          "refundAmount": 0,
+          "netExpectedAmount": 277.77,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 277.77,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_074"
+        },
+        {
+          "id": "pay_100",
+          "channel": "delivery_app",
+          "grossAmount": 330,
+          "feeAmount": 82.5,
+          "refundAmount": 0,
+          "netExpectedAmount": 247.5,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 247.5,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_075"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 926.29,
+      "totalAllocatedToBills": 926.29,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 396.98,
+      "allocations": [
+        {
+          "billId": "bill_salaries_hq",
+          "billName": "Gaji Staf Shah Alam HQ (5 Pax)",
+          "amount": 926.29,
+          "beforeAmount": 7368.08,
+          "afterAmount": 8294.37,
+          "targetAmount": 11500,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-04T22:15:00.000Z"
+    },
+    {
+      "id": "sale_024",
+      "date": "2026-12-04",
+      "branch": "Shah Alam HQ",
+      "amount": 2387.54,
+      "grossAmount": 2534,
+      "totalFees": 146.46,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_093",
+          "channel": "cash",
+          "grossAmount": 640,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 640,
+          "expectedSettlementDate": "2026-12-05",
+          "status": "received",
+          "receivedAmount": 640,
+          "receivedDate": "2026-12-05",
+          "varianceAmount": 0,
+          "depositId": "dep_070"
+        },
+        {
+          "id": "pay_094",
+          "channel": "duitnow_qr",
+          "grossAmount": 778,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 778,
+          "expectedSettlementDate": "2026-12-04",
+          "status": "received",
+          "receivedAmount": 778,
+          "receivedDate": "2026-12-04",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_095",
+          "channel": "card",
+          "grossAmount": 564,
+          "feeAmount": 8.46,
+          "refundAmount": 0,
+          "netExpectedAmount": 555.54,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 555.54,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_071"
+        },
+        {
+          "id": "pay_096",
+          "channel": "delivery_app",
+          "grossAmount": 552,
+          "feeAmount": 138,
+          "refundAmount": 0,
+          "netExpectedAmount": 414,
+          "expectedSettlementDate": "2026-12-08",
+          "status": "received",
+          "receivedAmount": 414,
+          "receivedDate": "2026-12-08",
+          "varianceAmount": 0,
+          "depositId": "dep_072"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1671.28,
+      "totalAllocatedToBills": 1671.28,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 716.26,
+      "allocations": [
+        {
+          "billId": "bill_salaries_hq",
+          "billName": "Gaji Staf Shah Alam HQ (5 Pax)",
+          "amount": 1671.28,
+          "beforeAmount": 5696.8,
+          "afterAmount": 7368.08,
+          "targetAmount": 11500,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-04T22:15:00.000Z"
+    },
+    {
+      "id": "sale_023",
+      "date": "2026-12-03",
+      "branch": "Shah Alam HQ",
+      "amount": 1938.6,
+      "grossAmount": 2055.2,
+      "totalFees": 116.6,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_089",
+          "channel": "cash",
+          "grossAmount": 514,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 514,
+          "expectedSettlementDate": "2026-12-04",
+          "status": "received",
+          "receivedAmount": 514,
+          "receivedDate": "2026-12-04",
+          "varianceAmount": 0,
+          "depositId": "dep_067"
+        },
+        {
+          "id": "pay_090",
+          "channel": "duitnow_qr",
+          "grossAmount": 639.4,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 639.4,
+          "expectedSettlementDate": "2026-12-03",
+          "status": "received",
+          "receivedAmount": 639.4,
+          "receivedDate": "2026-12-03",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_091",
+          "channel": "card",
+          "grossAmount": 463.2,
+          "feeAmount": 6.95,
+          "refundAmount": 0,
+          "netExpectedAmount": 456.25,
+          "expectedSettlementDate": "2026-12-07",
+          "status": "received",
+          "receivedAmount": 456.25,
+          "receivedDate": "2026-12-07",
+          "varianceAmount": 0,
+          "depositId": "dep_068"
+        },
+        {
+          "id": "pay_092",
+          "channel": "delivery_app",
+          "grossAmount": 438.6,
+          "feeAmount": 109.65,
+          "refundAmount": 0,
+          "netExpectedAmount": 328.95,
+          "expectedSettlementDate": "2026-12-07",
+          "status": "received",
+          "receivedAmount": 328.95,
+          "receivedDate": "2026-12-07",
+          "varianceAmount": 0,
+          "depositId": "dep_069"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1357.02,
+      "totalAllocatedToBills": 1357.02,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 581.58,
+      "allocations": [
+        {
+          "billId": "bill_salaries_hq",
+          "billName": "Gaji Staf Shah Alam HQ (5 Pax)",
+          "amount": 1357.02,
+          "beforeAmount": 4339.78,
+          "afterAmount": 5696.8,
+          "targetAmount": 11500,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-03T22:15:00.000Z"
+    },
+    {
+      "id": "sale_022",
+      "date": "2026-12-02",
+      "branch": "Subang Branch",
+      "amount": 1222.34,
+      "grossAmount": 1302,
+      "totalFees": 79.66,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_085",
+          "channel": "cash",
+          "grossAmount": 323,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 323,
+          "expectedSettlementDate": "2026-12-03",
+          "status": "received",
+          "receivedAmount": 323,
+          "receivedDate": "2026-12-03",
+          "varianceAmount": 0,
+          "depositId": "dep_064"
+        },
+        {
+          "id": "pay_086",
+          "channel": "duitnow_qr",
+          "grossAmount": 415.6,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 415.6,
+          "expectedSettlementDate": "2026-12-02",
+          "status": "received",
+          "receivedAmount": 415.6,
+          "receivedDate": "2026-12-02",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_087",
+          "channel": "card",
+          "grossAmount": 260.4,
+          "feeAmount": 3.91,
+          "refundAmount": 0,
+          "netExpectedAmount": 256.49,
+          "expectedSettlementDate": "2026-12-04",
+          "status": "received",
+          "receivedAmount": 256.49,
+          "receivedDate": "2026-12-04",
+          "varianceAmount": 0,
+          "depositId": "dep_065"
+        },
+        {
+          "id": "pay_088",
+          "channel": "delivery_app",
+          "grossAmount": 303,
+          "feeAmount": 75.75,
+          "refundAmount": 0,
+          "netExpectedAmount": 227.25,
+          "expectedSettlementDate": "2026-12-04",
+          "status": "received",
+          "receivedAmount": 227.25,
+          "receivedDate": "2026-12-04",
+          "varianceAmount": 0,
+          "depositId": "dep_066"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 855.64,
+      "totalAllocatedToBills": 855.64,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 366.7,
+      "allocations": [
+        {
+          "billId": "bill_salaries_hq",
+          "billName": "Gaji Staf Shah Alam HQ (5 Pax)",
+          "amount": 855.64,
+          "beforeAmount": 3484.14,
+          "afterAmount": 4339.78,
+          "targetAmount": 11500,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-12-02T22:15:00.000Z"
+    },
+    {
+      "id": "sale_021",
+      "date": "2026-12-02",
+      "branch": "Shah Alam HQ",
+      "amount": 2195.14,
+      "grossAmount": 2328.8,
+      "totalFees": 133.66,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_081",
+          "channel": "cash",
+          "grossAmount": 586,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 586,
+          "expectedSettlementDate": "2026-12-03",
+          "status": "received",
+          "receivedAmount": 586,
+          "receivedDate": "2026-12-03",
+          "varianceAmount": 0,
+          "depositId": "dep_061"
+        },
+        {
+          "id": "pay_082",
+          "channel": "duitnow_qr",
+          "grossAmount": 718.6,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 718.6,
+          "expectedSettlementDate": "2026-12-02",
+          "status": "received",
+          "receivedAmount": 718.6,
+          "receivedDate": "2026-12-02",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_083",
+          "channel": "card",
+          "grossAmount": 520.8,
+          "feeAmount": 7.81,
+          "refundAmount": 0,
+          "netExpectedAmount": 512.99,
+          "expectedSettlementDate": "2026-12-04",
+          "status": "received",
+          "receivedAmount": 512.99,
+          "receivedDate": "2026-12-04",
+          "varianceAmount": 0,
+          "depositId": "dep_062"
+        },
+        {
+          "id": "pay_084",
+          "channel": "delivery_app",
+          "grossAmount": 503.4,
+          "feeAmount": 125.85,
+          "refundAmount": 0,
+          "netExpectedAmount": 377.55,
+          "expectedSettlementDate": "2026-12-04",
+          "status": "received",
+          "receivedAmount": 377.55,
+          "receivedDate": "2026-12-04",
+          "varianceAmount": 0,
+          "depositId": "dep_063"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1536.6,
+      "totalAllocatedToBills": 1536.6,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 658.54,
+      "allocations": [
+        {
+          "billId": "bill_salaries_hq",
+          "billName": "Gaji Staf Shah Alam HQ (5 Pax)",
+          "amount": 1536.6,
+          "beforeAmount": 1947.54,
+          "afterAmount": 3484.14,
+          "targetAmount": 11500,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-02T22:15:00.000Z"
+    },
+    {
+      "id": "sale_020",
+      "date": "2026-12-01",
+      "branch": "Shah Alam HQ",
+      "amount": 1746.2,
+      "grossAmount": 1850,
+      "totalFees": 103.8,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_077",
+          "channel": "cash",
+          "grossAmount": 460,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 460,
+          "expectedSettlementDate": "2026-12-02",
+          "status": "received",
+          "receivedAmount": 460,
+          "receivedDate": "2026-12-02",
+          "varianceAmount": 0,
+          "depositId": "dep_058"
+        },
+        {
+          "id": "pay_078",
+          "channel": "duitnow_qr",
+          "grossAmount": 580,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 580,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 580,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_079",
+          "channel": "card",
+          "grossAmount": 420,
+          "feeAmount": 6.3,
+          "refundAmount": 0,
+          "netExpectedAmount": 413.7,
+          "expectedSettlementDate": "2026-12-03",
+          "status": "received",
+          "receivedAmount": 413.7,
+          "receivedDate": "2026-12-03",
+          "varianceAmount": 0,
+          "depositId": "dep_059"
+        },
+        {
+          "id": "pay_080",
+          "channel": "delivery_app",
+          "grossAmount": 390,
+          "feeAmount": 97.5,
+          "refundAmount": 0,
+          "netExpectedAmount": 292.5,
+          "expectedSettlementDate": "2026-12-03",
+          "status": "received",
+          "receivedAmount": 292.5,
+          "receivedDate": "2026-12-03",
+          "varianceAmount": 0,
+          "depositId": "dep_060"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1222.34,
+      "totalAllocatedToBills": 1222.34,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 523.86,
+      "allocations": [
+        {
+          "billId": "bill_salaries_hq",
+          "billName": "Gaji Staf Shah Alam HQ (5 Pax)",
+          "amount": 1222.34,
+          "beforeAmount": 725.2,
+          "afterAmount": 1947.54,
+          "targetAmount": 11500,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-12-01T22:15:00.000Z"
+    },
+    {
+      "id": "sale_019",
+      "date": "2026-11-30",
+      "branch": "Subang Branch",
+      "amount": 1121.42,
+      "grossAmount": 1194,
+      "totalFees": 72.58,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_073",
+          "channel": "cash",
+          "grossAmount": 296,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 296,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 296,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_055"
+        },
+        {
+          "id": "pay_074",
+          "channel": "duitnow_qr",
+          "grossAmount": 383.2,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 383.2,
+          "expectedSettlementDate": "2026-11-30",
+          "status": "received",
+          "receivedAmount": 383.2,
+          "receivedDate": "2026-11-30",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_075",
+          "channel": "card",
+          "grossAmount": 238.8,
+          "feeAmount": 3.58,
+          "refundAmount": 0,
+          "netExpectedAmount": 235.22,
+          "expectedSettlementDate": "2026-12-02",
+          "status": "received",
+          "receivedAmount": 235.22,
+          "receivedDate": "2026-12-02",
+          "varianceAmount": 0,
+          "depositId": "dep_056"
+        },
+        {
+          "id": "pay_076",
+          "channel": "delivery_app",
+          "grossAmount": 276,
+          "feeAmount": 69,
+          "refundAmount": 0,
+          "netExpectedAmount": 207,
+          "expectedSettlementDate": "2026-12-02",
+          "status": "received",
+          "receivedAmount": 207,
+          "receivedDate": "2026-12-02",
+          "varianceAmount": 0,
+          "depositId": "dep_057"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 784.99,
+      "totalAllocatedToBills": 784.99,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 336.43,
+      "allocations": [
+        {
+          "billId": "bill_tnb",
+          "billName": "Bil Elektrik TNB & Air Selangor",
+          "amount": 59.79,
+          "beforeAmount": 2390.21,
+          "afterAmount": 2450,
+          "targetAmount": 2450,
+          "reachedFull": true
+        },
+        {
+          "billId": "bill_salaries_hq",
+          "billName": "Gaji Staf Shah Alam HQ (5 Pax)",
+          "amount": 725.2,
+          "beforeAmount": 0,
+          "afterAmount": 725.2,
+          "targetAmount": 11500,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-11-30T22:15:00.000Z"
+    },
+    {
+      "id": "sale_018",
+      "date": "2026-11-30",
+      "branch": "Shah Alam HQ",
+      "amount": 2002.74,
+      "grossAmount": 2123.6,
+      "totalFees": 120.86,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_069",
+          "channel": "cash",
+          "grossAmount": 532,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 532,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 532,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_052"
+        },
+        {
+          "id": "pay_070",
+          "channel": "duitnow_qr",
+          "grossAmount": 659.2,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 659.2,
+          "expectedSettlementDate": "2026-11-30",
+          "status": "received",
+          "receivedAmount": 659.2,
+          "receivedDate": "2026-11-30",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_071",
+          "channel": "card",
+          "grossAmount": 477.6,
+          "feeAmount": 7.16,
+          "refundAmount": 0,
+          "netExpectedAmount": 470.44,
+          "expectedSettlementDate": "2026-12-02",
+          "status": "received",
+          "receivedAmount": 470.44,
+          "receivedDate": "2026-12-02",
+          "varianceAmount": 0,
+          "depositId": "dep_053"
+        },
+        {
+          "id": "pay_072",
+          "channel": "delivery_app",
+          "grossAmount": 454.8,
+          "feeAmount": 113.7,
+          "refundAmount": 0,
+          "netExpectedAmount": 341.1,
+          "expectedSettlementDate": "2026-12-02",
+          "status": "received",
+          "receivedAmount": 341.1,
+          "receivedDate": "2026-12-02",
+          "varianceAmount": 0,
+          "depositId": "dep_054"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1401.92,
+      "totalAllocatedToBills": 1401.92,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 600.82,
+      "allocations": [
+        {
+          "billId": "bill_tnb",
+          "billName": "Bil Elektrik TNB & Air Selangor",
+          "amount": 1401.92,
+          "beforeAmount": 988.29,
+          "afterAmount": 2390.21,
+          "targetAmount": 2450,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-11-30T22:15:00.000Z"
+    },
+    {
+      "id": "sale_017",
+      "date": "2026-11-29",
+      "branch": "Subang Branch",
+      "amount": 1657.9,
+      "grossAmount": 1766.16,
+      "totalFees": 108.26,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_065",
+          "channel": "cash",
+          "grossAmount": 438.24,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 438.24,
+          "expectedSettlementDate": "2026-11-30",
+          "status": "received",
+          "receivedAmount": 438.24,
+          "receivedDate": "2026-11-30",
+          "varianceAmount": 0,
+          "depositId": "dep_049"
+        },
+        {
+          "id": "pay_066",
+          "channel": "duitnow_qr",
+          "grossAmount": 562.85,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 562.85,
+          "expectedSettlementDate": "2026-11-29",
+          "status": "received",
+          "receivedAmount": 562.85,
+          "receivedDate": "2026-11-29",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_067",
+          "channel": "card",
+          "grossAmount": 353.23,
+          "feeAmount": 5.3,
+          "refundAmount": 0,
+          "netExpectedAmount": 347.93,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 347.93,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_050"
+        },
+        {
+          "id": "pay_068",
+          "channel": "delivery_app",
+          "grossAmount": 411.84,
+          "feeAmount": 102.96,
+          "refundAmount": 0,
+          "netExpectedAmount": 308.88,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 308.88,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_051"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1160.53,
+      "totalAllocatedToBills": 1160.53,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 497.37,
+      "allocations": [
+        {
+          "billId": "bill_sup_coffee",
+          "billName": "Pembekal Kopi, Susu & Pembungkusan",
+          "amount": 172.24,
+          "beforeAmount": 5227.76,
+          "afterAmount": 5400,
+          "targetAmount": 5400,
+          "reachedFull": true
+        },
+        {
+          "billId": "bill_tnb",
+          "billName": "Bil Elektrik TNB & Air Selangor",
+          "amount": 988.29,
+          "beforeAmount": 0,
+          "afterAmount": 988.29,
+          "targetAmount": 2450,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-11-29T22:15:00.000Z"
+    },
+    {
+      "id": "sale_016",
+      "date": "2026-11-29",
+      "branch": "Shah Alam HQ",
+      "amount": 2963.73,
+      "grossAmount": 3164.3,
+      "totalFees": 182.07,
+      "totalRefunds": 18.5,
+      "paymentLines": [
+        {
+          "id": "pay_061",
+          "channel": "cash",
+          "grossAmount": 797.28,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 797.28,
+          "expectedSettlementDate": "2026-11-30",
+          "status": "received",
+          "receivedAmount": 797.28,
+          "receivedDate": "2026-11-30",
+          "varianceAmount": 0,
+          "depositId": "dep_046"
+        },
+        {
+          "id": "pay_062",
+          "channel": "duitnow_qr",
+          "grossAmount": 974.69,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 974.69,
+          "expectedSettlementDate": "2026-11-29",
+          "status": "received",
+          "receivedAmount": 974.69,
+          "receivedDate": "2026-11-29",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_063",
+          "channel": "card",
+          "grossAmount": 706.46,
+          "feeAmount": 10.6,
+          "refundAmount": 0,
+          "netExpectedAmount": 695.86,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 695.86,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_047"
+        },
+        {
+          "id": "pay_064",
+          "channel": "delivery_app",
+          "grossAmount": 685.87,
+          "feeAmount": 171.47,
+          "refundAmount": 18.5,
+          "netExpectedAmount": 495.9,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 495.9,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_048"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 2074.61,
+      "totalAllocatedToBills": 2074.61,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 889.12,
+      "allocations": [
+        {
+          "billId": "bill_sup_coffee",
+          "billName": "Pembekal Kopi, Susu & Pembungkusan",
+          "amount": 2074.61,
+          "beforeAmount": 3153.15,
+          "afterAmount": 5227.76,
+          "targetAmount": 5400,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi hujung minggu + GrabFood/Foodpanda",
+      "createdAt": "2026-11-29T22:15:00.000Z"
+    },
+    {
+      "id": "sale_015",
+      "date": "2026-11-28",
+      "branch": "Subang Branch",
+      "amount": 1347.05,
+      "grossAmount": 1433.52,
+      "totalFees": 86.47,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_057",
+          "channel": "cash",
+          "grossAmount": 355.08,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 355.08,
+          "expectedSettlementDate": "2026-11-29",
+          "status": "received",
+          "receivedAmount": 355.08,
+          "receivedDate": "2026-11-29",
+          "varianceAmount": 0,
+          "depositId": "dep_043"
+        },
+        {
+          "id": "pay_058",
+          "channel": "duitnow_qr",
+          "grossAmount": 463.06,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 463.06,
+          "expectedSettlementDate": "2026-11-28",
+          "status": "received",
+          "receivedAmount": 463.06,
+          "receivedDate": "2026-11-28",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_059",
+          "channel": "card",
+          "grossAmount": 286.7,
+          "feeAmount": 4.3,
+          "refundAmount": 0,
+          "netExpectedAmount": 282.4,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 282.4,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_044"
+        },
+        {
+          "id": "pay_060",
+          "channel": "delivery_app",
+          "grossAmount": 328.68,
+          "feeAmount": 82.17,
+          "refundAmount": 0,
+          "netExpectedAmount": 246.51,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 246.51,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_045"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 942.94,
+      "totalAllocatedToBills": 942.94,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 404.11,
+      "allocations": [
+        {
+          "billId": "bill_sup_coffee",
+          "billName": "Pembekal Kopi, Susu & Pembungkusan",
+          "amount": 942.94,
+          "beforeAmount": 2210.21,
+          "afterAmount": 3153.15,
+          "targetAmount": 5400,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-11-28T22:15:00.000Z"
+    },
+    {
+      "id": "sale_014",
+      "date": "2026-11-28",
+      "branch": "Shah Alam HQ",
+      "amount": 2389.65,
+      "grossAmount": 2532.29,
+      "totalFees": 142.64,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_053",
+          "channel": "cash",
+          "grossAmount": 630.96,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 630.96,
+          "expectedSettlementDate": "2026-11-29",
+          "status": "received",
+          "receivedAmount": 630.96,
+          "receivedDate": "2026-11-29",
+          "varianceAmount": 0,
+          "depositId": "dep_040"
+        },
+        {
+          "id": "pay_054",
+          "channel": "duitnow_qr",
+          "grossAmount": 791.74,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 791.74,
+          "expectedSettlementDate": "2026-11-28",
+          "status": "received",
+          "receivedAmount": 791.74,
+          "receivedDate": "2026-11-28",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_055",
+          "channel": "card",
+          "grossAmount": 573.41,
+          "feeAmount": 8.6,
+          "refundAmount": 0,
+          "netExpectedAmount": 564.81,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 564.81,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_041"
+        },
+        {
+          "id": "pay_056",
+          "channel": "delivery_app",
+          "grossAmount": 536.18,
+          "feeAmount": 134.04,
+          "refundAmount": 0,
+          "netExpectedAmount": 402.14,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 402.14,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_042"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1672.76,
+      "totalAllocatedToBills": 1672.76,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 716.89,
+      "allocations": [
+        {
+          "billId": "bill_sup_coffee",
+          "billName": "Pembekal Kopi, Susu & Pembungkusan",
+          "amount": 1672.76,
+          "beforeAmount": 537.45,
+          "afterAmount": 2210.21,
+          "targetAmount": 5400,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi hujung minggu + GrabFood/Foodpanda",
+      "createdAt": "2026-11-28T22:15:00.000Z"
+    },
+    {
+      "id": "sale_013",
+      "date": "2026-11-27",
+      "branch": "Shah Alam HQ",
+      "amount": 2066.87,
+      "grossAmount": 2192,
+      "totalFees": 125.13,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_049",
+          "channel": "cash",
+          "grossAmount": 550,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 550,
+          "expectedSettlementDate": "2026-11-28",
+          "status": "received",
+          "receivedAmount": 550,
+          "receivedDate": "2026-11-28",
+          "varianceAmount": 0,
+          "depositId": "dep_037"
+        },
+        {
+          "id": "pay_050",
+          "channel": "duitnow_qr",
+          "grossAmount": 679,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 679,
+          "expectedSettlementDate": "2026-11-27",
+          "status": "received",
+          "receivedAmount": 679,
+          "receivedDate": "2026-11-27",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_051",
+          "channel": "card",
+          "grossAmount": 492,
+          "feeAmount": 7.38,
+          "refundAmount": 0,
+          "netExpectedAmount": 484.62,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 484.62,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_038"
+        },
+        {
+          "id": "pay_052",
+          "channel": "delivery_app",
+          "grossAmount": 471,
+          "feeAmount": 117.75,
+          "refundAmount": 0,
+          "netExpectedAmount": 353.25,
+          "expectedSettlementDate": "2026-12-01",
+          "status": "received",
+          "receivedAmount": 353.25,
+          "receivedDate": "2026-12-01",
+          "varianceAmount": 0,
+          "depositId": "dep_039"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1446.81,
+      "totalAllocatedToBills": 1446.81,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 620.06,
+      "allocations": [
+        {
+          "billId": "bill_sup_fresh",
+          "billName": "Pembekal Bahan Basah & Ayam",
+          "amount": 909.36,
+          "beforeAmount": 8890.64,
+          "afterAmount": 9800,
+          "targetAmount": 9800,
+          "reachedFull": true
+        },
+        {
+          "billId": "bill_sup_coffee",
+          "billName": "Pembekal Kopi, Susu & Pembungkusan",
+          "amount": 537.45,
+          "beforeAmount": 0,
+          "afterAmount": 537.45,
+          "targetAmount": 5400,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-11-27T22:15:00.000Z"
+    },
+    {
+      "id": "sale_012",
+      "date": "2026-11-26",
+      "branch": "Subang Branch",
+      "amount": 1289.63,
+      "grossAmount": 1374,
+      "totalFees": 84.37,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_045",
+          "channel": "cash",
+          "grossAmount": 341,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 341,
+          "expectedSettlementDate": "2026-11-27",
+          "status": "received",
+          "receivedAmount": 341,
+          "receivedDate": "2026-11-27",
+          "varianceAmount": 0,
+          "depositId": "dep_034"
+        },
+        {
+          "id": "pay_046",
+          "channel": "duitnow_qr",
+          "grossAmount": 437.2,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 437.2,
+          "expectedSettlementDate": "2026-11-26",
+          "status": "received",
+          "receivedAmount": 437.2,
+          "receivedDate": "2026-11-26",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_047",
+          "channel": "card",
+          "grossAmount": 274.8,
+          "feeAmount": 4.12,
+          "refundAmount": 0,
+          "netExpectedAmount": 270.68,
+          "expectedSettlementDate": "2026-11-30",
+          "status": "received",
+          "receivedAmount": 270.68,
+          "receivedDate": "2026-11-30",
+          "varianceAmount": 0,
+          "depositId": "dep_035"
+        },
+        {
+          "id": "pay_048",
+          "channel": "delivery_app",
+          "grossAmount": 321,
+          "feeAmount": 80.25,
+          "refundAmount": 0,
+          "netExpectedAmount": 240.75,
+          "expectedSettlementDate": "2026-11-30",
+          "status": "received",
+          "receivedAmount": 240.75,
+          "receivedDate": "2026-11-30",
+          "varianceAmount": 0,
+          "depositId": "dep_036"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 902.74,
+      "totalAllocatedToBills": 902.74,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 386.89,
+      "allocations": [
+        {
+          "billId": "bill_sup_fresh",
+          "billName": "Pembekal Bahan Basah & Ayam",
+          "amount": 902.74,
+          "beforeAmount": 7987.9,
+          "afterAmount": 8890.64,
+          "targetAmount": 9800,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-11-26T22:15:00.000Z"
+    },
+    {
+      "id": "sale_011",
+      "date": "2026-11-26",
+      "branch": "Shah Alam HQ",
+      "amount": 2323.41,
+      "grossAmount": 2465.6,
+      "totalFees": 142.19,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_041",
+          "channel": "cash",
+          "grossAmount": 622,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 622,
+          "expectedSettlementDate": "2026-11-27",
+          "status": "received",
+          "receivedAmount": 622,
+          "receivedDate": "2026-11-27",
+          "varianceAmount": 0,
+          "depositId": "dep_031"
+        },
+        {
+          "id": "pay_042",
+          "channel": "duitnow_qr",
+          "grossAmount": 758.2,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 758.2,
+          "expectedSettlementDate": "2026-11-26",
+          "status": "received",
+          "receivedAmount": 758.2,
+          "receivedDate": "2026-11-26",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_043",
+          "channel": "card",
+          "grossAmount": 549.6,
+          "feeAmount": 8.24,
+          "refundAmount": 0,
+          "netExpectedAmount": 541.36,
+          "expectedSettlementDate": "2026-11-30",
+          "status": "received",
+          "receivedAmount": 541.36,
+          "receivedDate": "2026-11-30",
+          "varianceAmount": 0,
+          "depositId": "dep_032"
+        },
+        {
+          "id": "pay_044",
+          "channel": "delivery_app",
+          "grossAmount": 535.8,
+          "feeAmount": 133.95,
+          "refundAmount": 0,
+          "netExpectedAmount": 401.85,
+          "expectedSettlementDate": "2026-11-30",
+          "status": "received",
+          "receivedAmount": 401.85,
+          "receivedDate": "2026-11-30",
+          "varianceAmount": 0,
+          "depositId": "dep_033"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1626.39,
+      "totalAllocatedToBills": 1626.39,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 697.02,
+      "allocations": [
+        {
+          "billId": "bill_sup_fresh",
+          "billName": "Pembekal Bahan Basah & Ayam",
+          "amount": 1626.39,
+          "beforeAmount": 6361.51,
+          "afterAmount": 7987.9,
+          "targetAmount": 9800,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-11-26T22:15:00.000Z"
+    },
+    {
+      "id": "sale_010",
+      "date": "2026-11-25",
+      "branch": "Shah Alam HQ",
+      "amount": 1874.47,
+      "grossAmount": 1986.8,
+      "totalFees": 112.33,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_037",
+          "channel": "cash",
+          "grossAmount": 496,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 496,
+          "expectedSettlementDate": "2026-11-26",
+          "status": "received",
+          "receivedAmount": 496,
+          "receivedDate": "2026-11-26",
+          "varianceAmount": 0,
+          "depositId": "dep_028"
+        },
+        {
+          "id": "pay_038",
+          "channel": "duitnow_qr",
+          "grossAmount": 619.6,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 619.6,
+          "expectedSettlementDate": "2026-11-25",
+          "status": "received",
+          "receivedAmount": 619.6,
+          "receivedDate": "2026-11-25",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_039",
+          "channel": "card",
+          "grossAmount": 448.8,
+          "feeAmount": 6.73,
+          "refundAmount": 0,
+          "netExpectedAmount": 442.07,
+          "expectedSettlementDate": "2026-11-27",
+          "status": "received",
+          "receivedAmount": 442.07,
+          "receivedDate": "2026-11-27",
+          "varianceAmount": 0,
+          "depositId": "dep_029"
+        },
+        {
+          "id": "pay_040",
+          "channel": "delivery_app",
+          "grossAmount": 422.4,
+          "feeAmount": 105.6,
+          "refundAmount": 0,
+          "netExpectedAmount": 316.8,
+          "expectedSettlementDate": "2026-11-27",
+          "status": "received",
+          "receivedAmount": 316.8,
+          "receivedDate": "2026-11-27",
+          "varianceAmount": 0,
+          "depositId": "dep_030"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1312.13,
+      "totalAllocatedToBills": 1312.13,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 562.34,
+      "allocations": [
+        {
+          "billId": "bill_sup_fresh",
+          "billName": "Pembekal Bahan Basah & Ayam",
+          "amount": 1312.13,
+          "beforeAmount": 5049.38,
+          "afterAmount": 6361.51,
+          "targetAmount": 9800,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-11-25T22:15:00.000Z"
+    },
+    {
+      "id": "sale_009",
+      "date": "2026-11-24",
+      "branch": "Subang Branch",
+      "amount": 1188.7,
+      "grossAmount": 1266,
+      "totalFees": 77.3,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_033",
+          "channel": "cash",
+          "grossAmount": 314,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 314,
+          "expectedSettlementDate": "2026-11-25",
+          "status": "received",
+          "receivedAmount": 314,
+          "receivedDate": "2026-11-25",
+          "varianceAmount": 0,
+          "depositId": "dep_025"
+        },
+        {
+          "id": "pay_034",
+          "channel": "duitnow_qr",
+          "grossAmount": 404.8,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 404.8,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 404.8,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_035",
+          "channel": "card",
+          "grossAmount": 253.2,
+          "feeAmount": 3.8,
+          "refundAmount": 0,
+          "netExpectedAmount": 249.4,
+          "expectedSettlementDate": "2026-11-26",
+          "status": "received",
+          "receivedAmount": 249.4,
+          "receivedDate": "2026-11-26",
+          "varianceAmount": 0,
+          "depositId": "dep_026"
+        },
+        {
+          "id": "pay_036",
+          "channel": "delivery_app",
+          "grossAmount": 294,
+          "feeAmount": 73.5,
+          "refundAmount": 0,
+          "netExpectedAmount": 220.5,
+          "expectedSettlementDate": "2026-11-26",
+          "status": "received",
+          "receivedAmount": 220.5,
+          "receivedDate": "2026-11-26",
+          "varianceAmount": 0,
+          "depositId": "dep_027"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 832.09,
+      "totalAllocatedToBills": 832.09,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 356.61,
+      "allocations": [
+        {
+          "billId": "bill_sup_fresh",
+          "billName": "Pembekal Bahan Basah & Ayam",
+          "amount": 832.09,
+          "beforeAmount": 4217.29,
+          "afterAmount": 5049.38,
+          "targetAmount": 9800,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-11-24T22:15:00.000Z"
+    },
+    {
+      "id": "sale_008",
+      "date": "2026-11-24",
+      "branch": "Shah Alam HQ",
+      "amount": 2131,
+      "grossAmount": 2260.4,
+      "totalFees": 129.4,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_029",
+          "channel": "cash",
+          "grossAmount": 568,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 568,
+          "expectedSettlementDate": "2026-11-25",
+          "status": "received",
+          "receivedAmount": 568,
+          "receivedDate": "2026-11-25",
+          "varianceAmount": 0,
+          "depositId": "dep_022"
+        },
+        {
+          "id": "pay_030",
+          "channel": "duitnow_qr",
+          "grossAmount": 698.8,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 698.8,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 698.8,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_031",
+          "channel": "card",
+          "grossAmount": 506.4,
+          "feeAmount": 7.6,
+          "refundAmount": 0,
+          "netExpectedAmount": 498.8,
+          "expectedSettlementDate": "2026-11-26",
+          "status": "received",
+          "receivedAmount": 498.8,
+          "receivedDate": "2026-11-26",
+          "varianceAmount": 0,
+          "depositId": "dep_023"
+        },
+        {
+          "id": "pay_032",
+          "channel": "delivery_app",
+          "grossAmount": 487.2,
+          "feeAmount": 121.8,
+          "refundAmount": 0,
+          "netExpectedAmount": 365.4,
+          "expectedSettlementDate": "2026-11-26",
+          "status": "received",
+          "receivedAmount": 365.4,
+          "receivedDate": "2026-11-26",
+          "varianceAmount": 0,
+          "depositId": "dep_024"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1491.7,
+      "totalAllocatedToBills": 1491.7,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 639.3,
+      "allocations": [
+        {
+          "billId": "bill_sup_fresh",
+          "billName": "Pembekal Bahan Basah & Ayam",
+          "amount": 1491.7,
+          "beforeAmount": 2725.59,
+          "afterAmount": 4217.29,
+          "targetAmount": 9800,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-11-24T22:15:00.000Z"
+    },
+    {
+      "id": "sale_007",
+      "date": "2026-11-23",
+      "branch": "Shah Alam HQ",
+      "amount": 2387.54,
+      "grossAmount": 2534,
+      "totalFees": 146.46,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_025",
+          "channel": "cash",
+          "grossAmount": 640,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 640,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 640,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_019"
+        },
+        {
+          "id": "pay_026",
+          "channel": "duitnow_qr",
+          "grossAmount": 778,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 778,
+          "expectedSettlementDate": "2026-11-23",
+          "status": "received",
+          "receivedAmount": 778,
+          "receivedDate": "2026-11-23",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_027",
+          "channel": "card",
+          "grossAmount": 564,
+          "feeAmount": 8.46,
+          "refundAmount": 0,
+          "netExpectedAmount": 555.54,
+          "expectedSettlementDate": "2026-11-25",
+          "status": "received",
+          "receivedAmount": 555.54,
+          "receivedDate": "2026-11-25",
+          "varianceAmount": 0,
+          "depositId": "dep_020"
+        },
+        {
+          "id": "pay_028",
+          "channel": "delivery_app",
+          "grossAmount": 552,
+          "feeAmount": 138,
+          "refundAmount": 0,
+          "netExpectedAmount": 414,
+          "expectedSettlementDate": "2026-11-25",
+          "status": "received",
+          "receivedAmount": 414,
+          "receivedDate": "2026-11-25",
+          "varianceAmount": 0,
+          "depositId": "dep_021"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1671.28,
+      "totalAllocatedToBills": 1671.28,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 716.26,
+      "allocations": [
+        {
+          "billId": "bill_sup_fresh",
+          "billName": "Pembekal Bahan Basah & Ayam",
+          "amount": 1671.28,
+          "beforeAmount": 1054.31,
+          "afterAmount": 2725.59,
+          "targetAmount": 9800,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-11-23T22:15:00.000Z"
+    },
+    {
+      "id": "sale_006",
+      "date": "2026-11-22",
+      "branch": "Subang Branch",
+      "amount": 1435.86,
+      "grossAmount": 1528.56,
+      "totalFees": 92.7,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_021",
+          "channel": "cash",
+          "grossAmount": 378.84,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 378.84,
+          "expectedSettlementDate": "2026-11-23",
+          "status": "received",
+          "receivedAmount": 378.84,
+          "receivedDate": "2026-11-23",
+          "varianceAmount": 0,
+          "depositId": "dep_016"
+        },
+        {
+          "id": "pay_022",
+          "channel": "duitnow_qr",
+          "grossAmount": 491.57,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 491.57,
+          "expectedSettlementDate": "2026-11-22",
+          "status": "received",
+          "receivedAmount": 491.57,
+          "receivedDate": "2026-11-22",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_023",
+          "channel": "card",
+          "grossAmount": 305.71,
+          "feeAmount": 4.59,
+          "refundAmount": 0,
+          "netExpectedAmount": 301.12,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 301.12,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_017"
+        },
+        {
+          "id": "pay_024",
+          "channel": "delivery_app",
+          "grossAmount": 352.44,
+          "feeAmount": 88.11,
+          "refundAmount": 0,
+          "netExpectedAmount": 264.33,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 264.33,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_018"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1005.1,
+      "totalAllocatedToBills": 1005.1,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 430.76,
+      "allocations": [
+        {
+          "billId": "bill_sup_fresh",
+          "billName": "Pembekal Bahan Basah & Ayam",
+          "amount": 1005.1,
+          "beforeAmount": 49.21,
+          "afterAmount": 1054.31,
+          "targetAmount": 9800,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-11-22T22:15:00.000Z"
+    },
+    {
+      "id": "sale_005",
+      "date": "2026-11-22",
+      "branch": "Shah Alam HQ",
+      "amount": 2558.95,
+      "grossAmount": 2712.86,
+      "totalFees": 153.91,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_017",
+          "channel": "cash",
+          "grossAmount": 678.48,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 678.48,
+          "expectedSettlementDate": "2026-11-23",
+          "status": "received",
+          "receivedAmount": 678.48,
+          "receivedDate": "2026-11-23",
+          "varianceAmount": 0,
+          "depositId": "dep_013"
+        },
+        {
+          "id": "pay_018",
+          "channel": "duitnow_qr",
+          "grossAmount": 844.01,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 844.01,
+          "expectedSettlementDate": "2026-11-22",
+          "status": "received",
+          "receivedAmount": 844.01,
+          "receivedDate": "2026-11-22",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_019",
+          "channel": "card",
+          "grossAmount": 611.42,
+          "feeAmount": 9.17,
+          "refundAmount": 0,
+          "netExpectedAmount": 602.25,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 602.25,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_014"
+        },
+        {
+          "id": "pay_020",
+          "channel": "delivery_app",
+          "grossAmount": 578.95,
+          "feeAmount": 144.74,
+          "refundAmount": 0,
+          "netExpectedAmount": 434.21,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 434.21,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_015"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1791.27,
+      "totalAllocatedToBills": 1791.27,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 767.68,
+      "allocations": [
+        {
+          "billId": "bill_rent_subang",
+          "billName": "Sewa Kiosk (Subang Branch)",
+          "amount": 1742.06,
+          "beforeAmount": 857.94,
+          "afterAmount": 2600,
+          "targetAmount": 2600,
+          "reachedFull": true
+        },
+        {
+          "billId": "bill_sup_fresh",
+          "billName": "Pembekal Bahan Basah & Ayam",
+          "amount": 49.21,
+          "beforeAmount": 0,
+          "afterAmount": 49.21,
+          "targetAmount": 9800,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi hujung minggu + GrabFood/Foodpanda",
+      "createdAt": "2026-11-22T22:15:00.000Z"
+    },
+    {
+      "id": "sale_004",
+      "date": "2026-11-21",
+      "branch": "Subang Branch",
+      "amount": 1613.49,
+      "grossAmount": 1718.64,
+      "totalFees": 105.15,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_013",
+          "channel": "cash",
+          "grossAmount": 426.36,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 426.36,
+          "expectedSettlementDate": "2026-11-22",
+          "status": "received",
+          "receivedAmount": 426.36,
+          "receivedDate": "2026-11-22",
+          "varianceAmount": 0,
+          "depositId": "dep_010"
+        },
+        {
+          "id": "pay_014",
+          "channel": "duitnow_qr",
+          "grossAmount": 548.59,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 548.59,
+          "expectedSettlementDate": "2026-11-21",
+          "status": "received",
+          "receivedAmount": 548.59,
+          "receivedDate": "2026-11-21",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_015",
+          "channel": "card",
+          "grossAmount": 343.73,
+          "feeAmount": 5.16,
+          "refundAmount": 0,
+          "netExpectedAmount": 338.57,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 338.57,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_011"
+        },
+        {
+          "id": "pay_016",
+          "channel": "delivery_app",
+          "grossAmount": 399.96,
+          "feeAmount": 99.99,
+          "refundAmount": 0,
+          "netExpectedAmount": 299.97,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 299.97,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_012"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1129.44,
+      "totalAllocatedToBills": 1129.44,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 484.05,
+      "allocations": [
+        {
+          "billId": "bill_rent_hq",
+          "billName": "Sewa Kedai (Shah Alam HQ)",
+          "amount": 271.5,
+          "beforeAmount": 3928.5,
+          "afterAmount": 4200,
+          "targetAmount": 4200,
+          "reachedFull": true
+        },
+        {
+          "billId": "bill_rent_subang",
+          "billName": "Sewa Kiosk (Subang Branch)",
+          "amount": 857.94,
+          "beforeAmount": 0,
+          "afterAmount": 857.94,
+          "targetAmount": 2600,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-11-21T22:15:00.000Z"
+    },
+    {
+      "id": "sale_003",
+      "date": "2026-11-21",
+      "branch": "Shah Alam HQ",
+      "amount": 2897.59,
+      "grossAmount": 3074.02,
+      "totalFees": 176.43,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_009",
+          "channel": "cash",
+          "grossAmount": 773.52,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 773.52,
+          "expectedSettlementDate": "2026-11-22",
+          "status": "received",
+          "receivedAmount": 773.52,
+          "receivedDate": "2026-11-22",
+          "varianceAmount": 0,
+          "depositId": "dep_007"
+        },
+        {
+          "id": "pay_010",
+          "channel": "duitnow_qr",
+          "grossAmount": 948.55,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 948.55,
+          "expectedSettlementDate": "2026-11-21",
+          "status": "received",
+          "receivedAmount": 948.55,
+          "receivedDate": "2026-11-21",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_011",
+          "channel": "card",
+          "grossAmount": 687.46,
+          "feeAmount": 10.31,
+          "refundAmount": 0,
+          "netExpectedAmount": 677.15,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 677.15,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_008"
+        },
+        {
+          "id": "pay_012",
+          "channel": "delivery_app",
+          "grossAmount": 664.49,
+          "feeAmount": 166.12,
+          "refundAmount": 0,
+          "netExpectedAmount": 498.37,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 498.37,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_009"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 2028.31,
+      "totalAllocatedToBills": 2028.31,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 869.28,
+      "allocations": [
+        {
+          "billId": "bill_rent_hq",
+          "billName": "Sewa Kedai (Shah Alam HQ)",
+          "amount": 2028.31,
+          "beforeAmount": 1900.19,
+          "afterAmount": 3928.5,
+          "targetAmount": 4200,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi hujung minggu + GrabFood/Foodpanda",
+      "createdAt": "2026-11-21T22:15:00.000Z"
+    },
+    {
+      "id": "sale_002",
+      "date": "2026-11-20",
+      "branch": "Subang Branch",
+      "amount": 986.85,
+      "grossAmount": 1050,
+      "totalFees": 63.15,
+      "totalRefunds": 0,
+      "paymentLines": [
+        {
+          "id": "pay_005",
+          "channel": "cash",
+          "grossAmount": 260,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 260,
+          "expectedSettlementDate": "2026-11-21",
+          "status": "received",
+          "receivedAmount": 260,
+          "receivedDate": "2026-11-21",
+          "varianceAmount": 0,
+          "depositId": "dep_004"
+        },
+        {
+          "id": "pay_006",
+          "channel": "duitnow_qr",
+          "grossAmount": 340,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 340,
+          "expectedSettlementDate": "2026-11-20",
+          "status": "received",
+          "receivedAmount": 340,
+          "receivedDate": "2026-11-20",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_007",
+          "channel": "card",
+          "grossAmount": 210,
+          "feeAmount": 3.15,
+          "refundAmount": 0,
+          "netExpectedAmount": 206.85,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 206.85,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_005"
+        },
+        {
+          "id": "pay_008",
+          "channel": "delivery_app",
+          "grossAmount": 240,
+          "feeAmount": 60,
+          "refundAmount": 0,
+          "netExpectedAmount": 180,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 180,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_006"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 690.8,
+      "totalAllocatedToBills": 690.8,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 296.05,
+      "allocations": [
+        {
+          "billId": "bill_rent_hq",
+          "billName": "Sewa Kedai (Shah Alam HQ)",
+          "amount": 690.8,
+          "beforeAmount": 1209.39,
+          "afterAmount": 1900.19,
+          "targetAmount": 4200,
+          "reachedFull": false
+        }
+      ],
+      "note": "Jualan kiosk Subang",
+      "createdAt": "2026-11-20T22:15:00.000Z"
+    },
+    {
+      "id": "sale_001",
+      "date": "2026-11-20",
+      "branch": "Shah Alam HQ",
+      "amount": 1727.7,
+      "grossAmount": 1850,
+      "totalFees": 103.8,
+      "totalRefunds": 18.5,
+      "paymentLines": [
+        {
+          "id": "pay_001",
+          "channel": "cash",
+          "grossAmount": 460,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 460,
+          "expectedSettlementDate": "2026-11-21",
+          "status": "received",
+          "receivedAmount": 460,
+          "receivedDate": "2026-11-21",
+          "varianceAmount": 0,
+          "depositId": "dep_001"
+        },
+        {
+          "id": "pay_002",
+          "channel": "duitnow_qr",
+          "grossAmount": 580,
+          "feeAmount": 0,
+          "refundAmount": 0,
+          "netExpectedAmount": 580,
+          "expectedSettlementDate": "2026-11-20",
+          "status": "received",
+          "receivedAmount": 580,
+          "receivedDate": "2026-11-20",
+          "varianceAmount": 0
+        },
+        {
+          "id": "pay_003",
+          "channel": "card",
+          "grossAmount": 420,
+          "feeAmount": 6.3,
+          "refundAmount": 0,
+          "netExpectedAmount": 413.7,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 413.7,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_002"
+        },
+        {
+          "id": "pay_004",
+          "channel": "delivery_app",
+          "grossAmount": 390,
+          "feeAmount": 97.5,
+          "refundAmount": 18.5,
+          "netExpectedAmount": 274,
+          "expectedSettlementDate": "2026-11-24",
+          "status": "received",
+          "receivedAmount": 274,
+          "receivedDate": "2026-11-24",
+          "varianceAmount": 0,
+          "depositId": "dep_003"
+        }
+      ],
+      "allocationPercent": 70,
+      "intendedBillPool": 1209.39,
+      "totalAllocatedToBills": 1209.39,
+      "surplusToBuffer": 0,
+      "netCashBufferAdded": 518.31,
+      "allocations": [
+        {
+          "billId": "bill_rent_hq",
+          "billName": "Sewa Kedai (Shah Alam HQ)",
+          "amount": 1209.39,
+          "beforeAmount": 0,
+          "afterAmount": 1209.39,
+          "targetAmount": 4200,
+          "reachedFull": false
+        }
+      ],
+      "note": "Operasi harian kaunter + penghantaran",
+      "createdAt": "2026-11-20T22:15:00.000Z"
+    }
+  ],
+  "deposits": [
+    {
+      "id": "dep_131",
+      "date": "2026-12-18",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 249.4,
+      "referenceNo": "MERCHANT-AUTO-TEST-01",
+      "matchedSaleIds": [],
+      "matchedPaymentLineIds": [],
+      "expectedMatchedAmount": 0,
+      "varianceAmount": 0,
+      "status": "unmatched",
+      "note": "Deposit kad masuk bank — klik Auto-Padan untuk uji padanan automatik",
+      "createdAt": "2026-12-18T14:00:00.000Z"
+    },
+    {
+      "id": "dep_130",
+      "date": "2026-12-18",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 496,
+      "referenceNo": "CDM-20261217-HQ",
+      "matchedSaleIds": [
+        "sale_046"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_181"
+      ],
+      "expectedMatchedAmount": 496,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-18T11:00:00.000Z"
+    },
+    {
+      "id": "dep_129",
+      "date": "2026-12-17",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 314,
+      "referenceNo": "CDM-20261216-SB",
+      "matchedSaleIds": [
+        "sale_045"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_177"
+      ],
+      "expectedMatchedAmount": 314,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-17T11:00:00.000Z"
+    },
+    {
+      "id": "dep_128",
+      "date": "2026-12-17",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 568,
+      "referenceNo": "CDM-20261216-HQ",
+      "matchedSaleIds": [
+        "sale_044"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_173"
+      ],
+      "expectedMatchedAmount": 568,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-17T11:00:00.000Z"
+    },
+    {
+      "id": "dep_127",
+      "date": "2026-12-16",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 640,
+      "referenceNo": "CDM-20261215-HQ",
+      "matchedSaleIds": [
+        "sale_043"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_169"
+      ],
+      "expectedMatchedAmount": 640,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-16T11:00:00.000Z"
+    },
+    {
+      "id": "dep_126",
+      "date": "2026-12-16",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 200.25,
+      "referenceNo": "DEL-20261214-SB",
+      "matchedSaleIds": [
+        "sale_042"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_168"
+      ],
+      "expectedMatchedAmount": 200.25,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-16T11:00:00.000Z"
+    },
+    {
+      "id": "dep_125",
+      "date": "2026-12-16",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 228.13,
+      "referenceNo": "CARD-20261214-SB",
+      "matchedSaleIds": [
+        "sale_042"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_167"
+      ],
+      "expectedMatchedAmount": 228.13,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-16T11:00:00.000Z"
+    },
+    {
+      "id": "dep_124",
+      "date": "2026-12-15",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 287,
+      "referenceNo": "CDM-20261214-SB",
+      "matchedSaleIds": [
+        "sale_042"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_165"
+      ],
+      "expectedMatchedAmount": 287,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_123",
+      "date": "2026-12-16",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 306.45,
+      "referenceNo": "GF-20261216-VAR",
+      "matchedSaleIds": [
+        "sale_041"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_164"
+      ],
+      "expectedMatchedAmount": 328.95,
+      "varianceAmount": -22.5,
+      "status": "variance",
+      "note": "Potongan kempen baucar GrabFood",
+      "createdAt": "2026-12-16T11:00:00.000Z"
+    },
+    {
+      "id": "dep_122",
+      "date": "2026-12-16",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 456.25,
+      "referenceNo": "CARD-20261214-HQ",
+      "matchedSaleIds": [
+        "sale_041"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_163"
+      ],
+      "expectedMatchedAmount": 456.25,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-16T11:00:00.000Z"
+    },
+    {
+      "id": "dep_121",
+      "date": "2026-12-15",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 514,
+      "referenceNo": "CDM-20261214-HQ",
+      "matchedSaleIds": [
+        "sale_041"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_161"
+      ],
+      "expectedMatchedAmount": 514,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_120",
+      "date": "2026-12-15",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 299.97,
+      "referenceNo": "DEL-20261213-SB",
+      "matchedSaleIds": [
+        "sale_040"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_160"
+      ],
+      "expectedMatchedAmount": 299.97,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_119",
+      "date": "2026-12-15",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 338.57,
+      "referenceNo": "CARD-20261213-SB",
+      "matchedSaleIds": [
+        "sale_040"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_159"
+      ],
+      "expectedMatchedAmount": 338.57,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_118",
+      "date": "2026-12-14",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 426.36,
+      "referenceNo": "CDM-20261213-SB",
+      "matchedSaleIds": [
+        "sale_040"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_157"
+      ],
+      "expectedMatchedAmount": 426.36,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-14T11:00:00.000Z"
+    },
+    {
+      "id": "dep_117",
+      "date": "2026-12-15",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 498.37,
+      "referenceNo": "DEL-20261213-HQ",
+      "matchedSaleIds": [
+        "sale_039"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_156"
+      ],
+      "expectedMatchedAmount": 498.37,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_116",
+      "date": "2026-12-15",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 677.15,
+      "referenceNo": "CARD-20261213-HQ",
+      "matchedSaleIds": [
+        "sale_039"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_155"
+      ],
+      "expectedMatchedAmount": 677.15,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_115",
+      "date": "2026-12-14",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 773.52,
+      "referenceNo": "CDM-20261213-HQ",
+      "matchedSaleIds": [
+        "sale_039"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_153"
+      ],
+      "expectedMatchedAmount": 773.52,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-14T11:00:00.000Z"
+    },
+    {
+      "id": "dep_114",
+      "date": "2026-12-15",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 237.6,
+      "referenceNo": "DEL-20261212-SB",
+      "matchedSaleIds": [
+        "sale_038"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_152"
+      ],
+      "expectedMatchedAmount": 237.6,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_113",
+      "date": "2026-12-15",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 273.04,
+      "referenceNo": "CARD-20261212-SB",
+      "matchedSaleIds": [
+        "sale_038"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_151"
+      ],
+      "expectedMatchedAmount": 273.04,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_112",
+      "date": "2026-12-13",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 343.2,
+      "referenceNo": "CDM-20261212-SB",
+      "matchedSaleIds": [
+        "sale_038"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_149"
+      ],
+      "expectedMatchedAmount": 343.2,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-13T11:00:00.000Z"
+    },
+    {
+      "id": "dep_111",
+      "date": "2026-12-15",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 386.1,
+      "referenceNo": "DEL-20261212-HQ",
+      "matchedSaleIds": [
+        "sale_037"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_148"
+      ],
+      "expectedMatchedAmount": 386.1,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_110",
+      "date": "2026-12-15",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 546.08,
+      "referenceNo": "CARD-20261212-HQ",
+      "matchedSaleIds": [
+        "sale_037"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_147"
+      ],
+      "expectedMatchedAmount": 546.08,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_109",
+      "date": "2026-12-13",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 607.2,
+      "referenceNo": "CDM-20261212-HQ",
+      "matchedSaleIds": [
+        "sale_037"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_145"
+      ],
+      "expectedMatchedAmount": 607.2,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-13T11:00:00.000Z"
+    },
+    {
+      "id": "dep_108",
+      "date": "2026-12-15",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 341.1,
+      "referenceNo": "DEL-20261211-HQ",
+      "matchedSaleIds": [
+        "sale_036"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_144"
+      ],
+      "expectedMatchedAmount": 341.1,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_107",
+      "date": "2026-12-15",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 470.44,
+      "referenceNo": "CARD-20261211-HQ",
+      "matchedSaleIds": [
+        "sale_036"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_143"
+      ],
+      "expectedMatchedAmount": 470.44,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-15T11:00:00.000Z"
+    },
+    {
+      "id": "dep_106",
+      "date": "2026-12-12",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 532,
+      "referenceNo": "CDM-20261211-HQ",
+      "matchedSaleIds": [
+        "sale_036"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_141"
+      ],
+      "expectedMatchedAmount": 532,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-12T11:00:00.000Z"
+    },
+    {
+      "id": "dep_105",
+      "date": "2026-12-14",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 234,
+      "referenceNo": "DEL-20261210-SB",
+      "matchedSaleIds": [
+        "sale_035"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_140"
+      ],
+      "expectedMatchedAmount": 234,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-14T11:00:00.000Z"
+    },
+    {
+      "id": "dep_104",
+      "date": "2026-12-14",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 263.59,
+      "referenceNo": "CARD-20261210-SB",
+      "matchedSaleIds": [
+        "sale_035"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_139"
+      ],
+      "expectedMatchedAmount": 263.59,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-14T11:00:00.000Z"
+    },
+    {
+      "id": "dep_103",
+      "date": "2026-12-11",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 332,
+      "referenceNo": "CDM-20261210-SB",
+      "matchedSaleIds": [
+        "sale_035"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_137"
+      ],
+      "expectedMatchedAmount": 332,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-11T11:00:00.000Z"
+    },
+    {
+      "id": "dep_102",
+      "date": "2026-12-14",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 389.7,
+      "referenceNo": "DEL-20261210-HQ",
+      "matchedSaleIds": [
+        "sale_034"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_136"
+      ],
+      "expectedMatchedAmount": 389.7,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-14T11:00:00.000Z"
+    },
+    {
+      "id": "dep_101",
+      "date": "2026-12-14",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 527.17,
+      "referenceNo": "CARD-20261210-HQ",
+      "matchedSaleIds": [
+        "sale_034"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_135"
+      ],
+      "expectedMatchedAmount": 527.17,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-14T11:00:00.000Z"
+    },
+    {
+      "id": "dep_100",
+      "date": "2026-12-11",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 604,
+      "referenceNo": "CDM-20261210-HQ",
+      "matchedSaleIds": [
+        "sale_034"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_133"
+      ],
+      "expectedMatchedAmount": 604,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-11T11:00:00.000Z"
+    },
+    {
+      "id": "dep_099",
+      "date": "2026-12-11",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 304.65,
+      "referenceNo": "DEL-20261209-HQ",
+      "matchedSaleIds": [
+        "sale_033"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_132"
+      ],
+      "expectedMatchedAmount": 304.65,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-11T11:00:00.000Z"
+    },
+    {
+      "id": "dep_098",
+      "date": "2026-12-11",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 427.88,
+      "referenceNo": "CARD-20261209-HQ",
+      "matchedSaleIds": [
+        "sale_033"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_131"
+      ],
+      "expectedMatchedAmount": 427.88,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-11T11:00:00.000Z"
+    },
+    {
+      "id": "dep_097",
+      "date": "2026-12-10",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 478,
+      "referenceNo": "CDM-20261209-HQ",
+      "matchedSaleIds": [
+        "sale_033"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_129"
+      ],
+      "expectedMatchedAmount": 478,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-10T11:00:00.000Z"
+    },
+    {
+      "id": "dep_096",
+      "date": "2026-12-10",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 213.75,
+      "referenceNo": "DEL-20261208-SB",
+      "matchedSaleIds": [
+        "sale_032"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_128"
+      ],
+      "expectedMatchedAmount": 213.75,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-10T11:00:00.000Z"
+    },
+    {
+      "id": "dep_095",
+      "date": "2026-12-10",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 242.31,
+      "referenceNo": "CARD-20261208-SB",
+      "matchedSaleIds": [
+        "sale_032"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_127"
+      ],
+      "expectedMatchedAmount": 242.31,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-10T11:00:00.000Z"
+    },
+    {
+      "id": "dep_094",
+      "date": "2026-12-09",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 305,
+      "referenceNo": "CDM-20261208-SB",
+      "matchedSaleIds": [
+        "sale_032"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_125"
+      ],
+      "expectedMatchedAmount": 305,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-09T11:00:00.000Z"
+    },
+    {
+      "id": "dep_093",
+      "date": "2026-12-10",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 334.75,
+      "referenceNo": "DEL-20261208-HQ",
+      "matchedSaleIds": [
+        "sale_031"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_124"
+      ],
+      "expectedMatchedAmount": 334.75,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-10T11:00:00.000Z"
+    },
+    {
+      "id": "dep_092",
+      "date": "2026-12-10",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 484.62,
+      "referenceNo": "CARD-20261208-HQ",
+      "matchedSaleIds": [
+        "sale_031"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_123"
+      ],
+      "expectedMatchedAmount": 484.62,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-10T11:00:00.000Z"
+    },
+    {
+      "id": "dep_091",
+      "date": "2026-12-09",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 550,
+      "referenceNo": "CDM-20261208-HQ",
+      "matchedSaleIds": [
+        "sale_031"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_121"
+      ],
+      "expectedMatchedAmount": 550,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-09T11:00:00.000Z"
+    },
+    {
+      "id": "dep_090",
+      "date": "2026-12-09",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 401.85,
+      "referenceNo": "DEL-20261207-HQ",
+      "matchedSaleIds": [
+        "sale_030"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_120"
+      ],
+      "expectedMatchedAmount": 401.85,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-09T11:00:00.000Z"
+    },
+    {
+      "id": "dep_089",
+      "date": "2026-12-09",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 541.36,
+      "referenceNo": "CARD-20261207-HQ",
+      "matchedSaleIds": [
+        "sale_030"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_119"
+      ],
+      "expectedMatchedAmount": 541.36,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-09T11:00:00.000Z"
+    },
+    {
+      "id": "dep_088",
+      "date": "2026-12-08",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 622,
+      "referenceNo": "CDM-20261207-HQ",
+      "matchedSaleIds": [
+        "sale_030"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_117"
+      ],
+      "expectedMatchedAmount": 622,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_087",
+      "date": "2026-12-08",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 255.42,
+      "referenceNo": "DEL-20261206-SB",
+      "matchedSaleIds": [
+        "sale_029"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_116"
+      ],
+      "expectedMatchedAmount": 255.42,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_086",
+      "date": "2026-12-08",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 291.77,
+      "referenceNo": "CARD-20261206-SB",
+      "matchedSaleIds": [
+        "sale_029"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_115"
+      ],
+      "expectedMatchedAmount": 291.77,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_085",
+      "date": "2026-12-07",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 366.96,
+      "referenceNo": "CDM-20261206-SB",
+      "matchedSaleIds": [
+        "sale_029"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_113"
+      ],
+      "expectedMatchedAmount": 366.96,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-07T11:00:00.000Z"
+    },
+    {
+      "id": "dep_084",
+      "date": "2026-12-08",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 418.18,
+      "referenceNo": "DEL-20261206-HQ",
+      "matchedSaleIds": [
+        "sale_028"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_112"
+      ],
+      "expectedMatchedAmount": 418.18,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_083",
+      "date": "2026-12-08",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 583.53,
+      "referenceNo": "CARD-20261206-HQ",
+      "matchedSaleIds": [
+        "sale_028"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_111"
+      ],
+      "expectedMatchedAmount": 583.53,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_082",
+      "date": "2026-12-07",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 654.72,
+      "referenceNo": "CDM-20261206-HQ",
+      "matchedSaleIds": [
+        "sale_028"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_109"
+      ],
+      "expectedMatchedAmount": 654.72,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-07T11:00:00.000Z"
+    },
+    {
+      "id": "dep_081",
+      "date": "2026-12-08",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 291.06,
+      "referenceNo": "DEL-20261205-SB",
+      "matchedSaleIds": [
+        "sale_027"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_108"
+      ],
+      "expectedMatchedAmount": 291.06,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_080",
+      "date": "2026-12-08",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 329.21,
+      "referenceNo": "CARD-20261205-SB",
+      "matchedSaleIds": [
+        "sale_027"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_107"
+      ],
+      "expectedMatchedAmount": 329.21,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_079",
+      "date": "2026-12-06",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 414.48,
+      "referenceNo": "CDM-20261205-SB",
+      "matchedSaleIds": [
+        "sale_027"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_105"
+      ],
+      "expectedMatchedAmount": 414.48,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-06T11:00:00.000Z"
+    },
+    {
+      "id": "dep_078",
+      "date": "2026-12-08",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 482.32,
+      "referenceNo": "DEL-20261205-HQ",
+      "matchedSaleIds": [
+        "sale_026"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_104"
+      ],
+      "expectedMatchedAmount": 482.32,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_077",
+      "date": "2026-12-08",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 658.42,
+      "referenceNo": "CARD-20261205-HQ",
+      "matchedSaleIds": [
+        "sale_026"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_103"
+      ],
+      "expectedMatchedAmount": 658.42,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_076",
+      "date": "2026-12-06",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 749.76,
+      "referenceNo": "CDM-20261205-HQ",
+      "matchedSaleIds": [
+        "sale_026"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_101"
+      ],
+      "expectedMatchedAmount": 749.76,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-06T11:00:00.000Z"
+    },
+    {
+      "id": "dep_075",
+      "date": "2026-12-08",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 247.5,
+      "referenceNo": "DEL-20261204-SB",
+      "matchedSaleIds": [
+        "sale_025"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_100"
+      ],
+      "expectedMatchedAmount": 247.5,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_074",
+      "date": "2026-12-08",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 277.77,
+      "referenceNo": "CARD-20261204-SB",
+      "matchedSaleIds": [
+        "sale_025"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_099"
+      ],
+      "expectedMatchedAmount": 277.77,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_073",
+      "date": "2026-12-05",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 350,
+      "referenceNo": "CDM-20261204-SB",
+      "matchedSaleIds": [
+        "sale_025"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_097"
+      ],
+      "expectedMatchedAmount": 350,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-05T11:00:00.000Z"
+    },
+    {
+      "id": "dep_072",
+      "date": "2026-12-08",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 414,
+      "referenceNo": "DEL-20261204-HQ",
+      "matchedSaleIds": [
+        "sale_024"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_096"
+      ],
+      "expectedMatchedAmount": 414,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_071",
+      "date": "2026-12-08",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 555.54,
+      "referenceNo": "CARD-20261204-HQ",
+      "matchedSaleIds": [
+        "sale_024"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_095"
+      ],
+      "expectedMatchedAmount": 555.54,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-08T11:00:00.000Z"
+    },
+    {
+      "id": "dep_070",
+      "date": "2026-12-05",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 640,
+      "referenceNo": "CDM-20261204-HQ",
+      "matchedSaleIds": [
+        "sale_024"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_093"
+      ],
+      "expectedMatchedAmount": 640,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-05T11:00:00.000Z"
+    },
+    {
+      "id": "dep_069",
+      "date": "2026-12-07",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 328.95,
+      "referenceNo": "DEL-20261203-HQ",
+      "matchedSaleIds": [
+        "sale_023"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_092"
+      ],
+      "expectedMatchedAmount": 328.95,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-07T11:00:00.000Z"
+    },
+    {
+      "id": "dep_068",
+      "date": "2026-12-07",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 456.25,
+      "referenceNo": "CARD-20261203-HQ",
+      "matchedSaleIds": [
+        "sale_023"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_091"
+      ],
+      "expectedMatchedAmount": 456.25,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-07T11:00:00.000Z"
+    },
+    {
+      "id": "dep_067",
+      "date": "2026-12-04",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 514,
+      "referenceNo": "CDM-20261203-HQ",
+      "matchedSaleIds": [
+        "sale_023"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_089"
+      ],
+      "expectedMatchedAmount": 514,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-04T11:00:00.000Z"
+    },
+    {
+      "id": "dep_066",
+      "date": "2026-12-04",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 227.25,
+      "referenceNo": "DEL-20261202-SB",
+      "matchedSaleIds": [
+        "sale_022"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_088"
+      ],
+      "expectedMatchedAmount": 227.25,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-04T11:00:00.000Z"
+    },
+    {
+      "id": "dep_065",
+      "date": "2026-12-04",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 256.49,
+      "referenceNo": "CARD-20261202-SB",
+      "matchedSaleIds": [
+        "sale_022"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_087"
+      ],
+      "expectedMatchedAmount": 256.49,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-04T11:00:00.000Z"
+    },
+    {
+      "id": "dep_064",
+      "date": "2026-12-03",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 323,
+      "referenceNo": "CDM-20261202-SB",
+      "matchedSaleIds": [
+        "sale_022"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_085"
+      ],
+      "expectedMatchedAmount": 323,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-03T11:00:00.000Z"
+    },
+    {
+      "id": "dep_063",
+      "date": "2026-12-04",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 377.55,
+      "referenceNo": "DEL-20261202-HQ",
+      "matchedSaleIds": [
+        "sale_021"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_084"
+      ],
+      "expectedMatchedAmount": 377.55,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-04T11:00:00.000Z"
+    },
+    {
+      "id": "dep_062",
+      "date": "2026-12-04",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 512.99,
+      "referenceNo": "CARD-20261202-HQ",
+      "matchedSaleIds": [
+        "sale_021"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_083"
+      ],
+      "expectedMatchedAmount": 512.99,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-04T11:00:00.000Z"
+    },
+    {
+      "id": "dep_061",
+      "date": "2026-12-03",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 586,
+      "referenceNo": "CDM-20261202-HQ",
+      "matchedSaleIds": [
+        "sale_021"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_081"
+      ],
+      "expectedMatchedAmount": 586,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-03T11:00:00.000Z"
+    },
+    {
+      "id": "dep_060",
+      "date": "2026-12-03",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 292.5,
+      "referenceNo": "DEL-20261201-HQ",
+      "matchedSaleIds": [
+        "sale_020"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_080"
+      ],
+      "expectedMatchedAmount": 292.5,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-03T11:00:00.000Z"
+    },
+    {
+      "id": "dep_059",
+      "date": "2026-12-03",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 413.7,
+      "referenceNo": "CARD-20261201-HQ",
+      "matchedSaleIds": [
+        "sale_020"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_079"
+      ],
+      "expectedMatchedAmount": 413.7,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-03T11:00:00.000Z"
+    },
+    {
+      "id": "dep_058",
+      "date": "2026-12-02",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 460,
+      "referenceNo": "CDM-20261201-HQ",
+      "matchedSaleIds": [
+        "sale_020"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_077"
+      ],
+      "expectedMatchedAmount": 460,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-02T11:00:00.000Z"
+    },
+    {
+      "id": "dep_057",
+      "date": "2026-12-02",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 207,
+      "referenceNo": "DEL-20261130-SB",
+      "matchedSaleIds": [
+        "sale_019"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_076"
+      ],
+      "expectedMatchedAmount": 207,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-02T11:00:00.000Z"
+    },
+    {
+      "id": "dep_056",
+      "date": "2026-12-02",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 235.22,
+      "referenceNo": "CARD-20261130-SB",
+      "matchedSaleIds": [
+        "sale_019"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_075"
+      ],
+      "expectedMatchedAmount": 235.22,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-02T11:00:00.000Z"
+    },
+    {
+      "id": "dep_055",
+      "date": "2026-12-01",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 296,
+      "referenceNo": "CDM-20261130-SB",
+      "matchedSaleIds": [
+        "sale_019"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_073"
+      ],
+      "expectedMatchedAmount": 296,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_054",
+      "date": "2026-12-02",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 341.1,
+      "referenceNo": "DEL-20261130-HQ",
+      "matchedSaleIds": [
+        "sale_018"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_072"
+      ],
+      "expectedMatchedAmount": 341.1,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-02T11:00:00.000Z"
+    },
+    {
+      "id": "dep_053",
+      "date": "2026-12-02",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 470.44,
+      "referenceNo": "CARD-20261130-HQ",
+      "matchedSaleIds": [
+        "sale_018"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_071"
+      ],
+      "expectedMatchedAmount": 470.44,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-02T11:00:00.000Z"
+    },
+    {
+      "id": "dep_052",
+      "date": "2026-12-01",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 532,
+      "referenceNo": "CDM-20261130-HQ",
+      "matchedSaleIds": [
+        "sale_018"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_069"
+      ],
+      "expectedMatchedAmount": 532,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_051",
+      "date": "2026-12-01",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 308.88,
+      "referenceNo": "DEL-20261129-SB",
+      "matchedSaleIds": [
+        "sale_017"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_068"
+      ],
+      "expectedMatchedAmount": 308.88,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_050",
+      "date": "2026-12-01",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 347.93,
+      "referenceNo": "CARD-20261129-SB",
+      "matchedSaleIds": [
+        "sale_017"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_067"
+      ],
+      "expectedMatchedAmount": 347.93,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_049",
+      "date": "2026-11-30",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 438.24,
+      "referenceNo": "CDM-20261129-SB",
+      "matchedSaleIds": [
+        "sale_017"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_065"
+      ],
+      "expectedMatchedAmount": 438.24,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-30T11:00:00.000Z"
+    },
+    {
+      "id": "dep_048",
+      "date": "2026-12-01",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 495.9,
+      "referenceNo": "DEL-20261129-HQ",
+      "matchedSaleIds": [
+        "sale_016"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_064"
+      ],
+      "expectedMatchedAmount": 495.9,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_047",
+      "date": "2026-12-01",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 695.86,
+      "referenceNo": "CARD-20261129-HQ",
+      "matchedSaleIds": [
+        "sale_016"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_063"
+      ],
+      "expectedMatchedAmount": 695.86,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_046",
+      "date": "2026-11-30",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 797.28,
+      "referenceNo": "CDM-20261129-HQ",
+      "matchedSaleIds": [
+        "sale_016"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_061"
+      ],
+      "expectedMatchedAmount": 797.28,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-30T11:00:00.000Z"
+    },
+    {
+      "id": "dep_045",
+      "date": "2026-12-01",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 246.51,
+      "referenceNo": "DEL-20261128-SB",
+      "matchedSaleIds": [
+        "sale_015"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_060"
+      ],
+      "expectedMatchedAmount": 246.51,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_044",
+      "date": "2026-12-01",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 282.4,
+      "referenceNo": "CARD-20261128-SB",
+      "matchedSaleIds": [
+        "sale_015"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_059"
+      ],
+      "expectedMatchedAmount": 282.4,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_043",
+      "date": "2026-11-29",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 355.08,
+      "referenceNo": "CDM-20261128-SB",
+      "matchedSaleIds": [
+        "sale_015"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_057"
+      ],
+      "expectedMatchedAmount": 355.08,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-29T11:00:00.000Z"
+    },
+    {
+      "id": "dep_042",
+      "date": "2026-12-01",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 402.14,
+      "referenceNo": "DEL-20261128-HQ",
+      "matchedSaleIds": [
+        "sale_014"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_056"
+      ],
+      "expectedMatchedAmount": 402.14,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_041",
+      "date": "2026-12-01",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 564.81,
+      "referenceNo": "CARD-20261128-HQ",
+      "matchedSaleIds": [
+        "sale_014"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_055"
+      ],
+      "expectedMatchedAmount": 564.81,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_040",
+      "date": "2026-11-29",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 630.96,
+      "referenceNo": "CDM-20261128-HQ",
+      "matchedSaleIds": [
+        "sale_014"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_053"
+      ],
+      "expectedMatchedAmount": 630.96,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-29T11:00:00.000Z"
+    },
+    {
+      "id": "dep_039",
+      "date": "2026-12-01",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 353.25,
+      "referenceNo": "DEL-20261127-HQ",
+      "matchedSaleIds": [
+        "sale_013"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_052"
+      ],
+      "expectedMatchedAmount": 353.25,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_038",
+      "date": "2026-12-01",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 484.62,
+      "referenceNo": "CARD-20261127-HQ",
+      "matchedSaleIds": [
+        "sale_013"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_051"
+      ],
+      "expectedMatchedAmount": 484.62,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    {
+      "id": "dep_037",
+      "date": "2026-11-28",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 550,
+      "referenceNo": "CDM-20261127-HQ",
+      "matchedSaleIds": [
+        "sale_013"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_049"
+      ],
+      "expectedMatchedAmount": 550,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-28T11:00:00.000Z"
+    },
+    {
+      "id": "dep_036",
+      "date": "2026-11-30",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 240.75,
+      "referenceNo": "DEL-20261126-SB",
+      "matchedSaleIds": [
+        "sale_012"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_048"
+      ],
+      "expectedMatchedAmount": 240.75,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-30T11:00:00.000Z"
+    },
+    {
+      "id": "dep_035",
+      "date": "2026-11-30",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 270.68,
+      "referenceNo": "CARD-20261126-SB",
+      "matchedSaleIds": [
+        "sale_012"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_047"
+      ],
+      "expectedMatchedAmount": 270.68,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-30T11:00:00.000Z"
+    },
+    {
+      "id": "dep_034",
+      "date": "2026-11-27",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 341,
+      "referenceNo": "CDM-20261126-SB",
+      "matchedSaleIds": [
+        "sale_012"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_045"
+      ],
+      "expectedMatchedAmount": 341,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-27T11:00:00.000Z"
+    },
+    {
+      "id": "dep_033",
+      "date": "2026-11-30",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 401.85,
+      "referenceNo": "DEL-20261126-HQ",
+      "matchedSaleIds": [
+        "sale_011"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_044"
+      ],
+      "expectedMatchedAmount": 401.85,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-30T11:00:00.000Z"
+    },
+    {
+      "id": "dep_032",
+      "date": "2026-11-30",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 541.36,
+      "referenceNo": "CARD-20261126-HQ",
+      "matchedSaleIds": [
+        "sale_011"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_043"
+      ],
+      "expectedMatchedAmount": 541.36,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-30T11:00:00.000Z"
+    },
+    {
+      "id": "dep_031",
+      "date": "2026-11-27",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 622,
+      "referenceNo": "CDM-20261126-HQ",
+      "matchedSaleIds": [
+        "sale_011"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_041"
+      ],
+      "expectedMatchedAmount": 622,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-27T11:00:00.000Z"
+    },
+    {
+      "id": "dep_030",
+      "date": "2026-11-27",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 316.8,
+      "referenceNo": "DEL-20261125-HQ",
+      "matchedSaleIds": [
+        "sale_010"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_040"
+      ],
+      "expectedMatchedAmount": 316.8,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-27T11:00:00.000Z"
+    },
+    {
+      "id": "dep_029",
+      "date": "2026-11-27",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 442.07,
+      "referenceNo": "CARD-20261125-HQ",
+      "matchedSaleIds": [
+        "sale_010"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_039"
+      ],
+      "expectedMatchedAmount": 442.07,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-27T11:00:00.000Z"
+    },
+    {
+      "id": "dep_028",
+      "date": "2026-11-26",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 496,
+      "referenceNo": "CDM-20261125-HQ",
+      "matchedSaleIds": [
+        "sale_010"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_037"
+      ],
+      "expectedMatchedAmount": 496,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-26T11:00:00.000Z"
+    },
+    {
+      "id": "dep_027",
+      "date": "2026-11-26",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 220.5,
+      "referenceNo": "DEL-20261124-SB",
+      "matchedSaleIds": [
+        "sale_009"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_036"
+      ],
+      "expectedMatchedAmount": 220.5,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-26T11:00:00.000Z"
+    },
+    {
+      "id": "dep_026",
+      "date": "2026-11-26",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 249.4,
+      "referenceNo": "CARD-20261124-SB",
+      "matchedSaleIds": [
+        "sale_009"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_035"
+      ],
+      "expectedMatchedAmount": 249.4,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-26T11:00:00.000Z"
+    },
+    {
+      "id": "dep_025",
+      "date": "2026-11-25",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 314,
+      "referenceNo": "CDM-20261124-SB",
+      "matchedSaleIds": [
+        "sale_009"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_033"
+      ],
+      "expectedMatchedAmount": 314,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-25T11:00:00.000Z"
+    },
+    {
+      "id": "dep_024",
+      "date": "2026-11-26",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 365.4,
+      "referenceNo": "DEL-20261124-HQ",
+      "matchedSaleIds": [
+        "sale_008"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_032"
+      ],
+      "expectedMatchedAmount": 365.4,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-26T11:00:00.000Z"
+    },
+    {
+      "id": "dep_023",
+      "date": "2026-11-26",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 498.8,
+      "referenceNo": "CARD-20261124-HQ",
+      "matchedSaleIds": [
+        "sale_008"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_031"
+      ],
+      "expectedMatchedAmount": 498.8,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-26T11:00:00.000Z"
+    },
+    {
+      "id": "dep_022",
+      "date": "2026-11-25",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 568,
+      "referenceNo": "CDM-20261124-HQ",
+      "matchedSaleIds": [
+        "sale_008"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_029"
+      ],
+      "expectedMatchedAmount": 568,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-25T11:00:00.000Z"
+    },
+    {
+      "id": "dep_021",
+      "date": "2026-11-25",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 414,
+      "referenceNo": "DEL-20261123-HQ",
+      "matchedSaleIds": [
+        "sale_007"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_028"
+      ],
+      "expectedMatchedAmount": 414,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-25T11:00:00.000Z"
+    },
+    {
+      "id": "dep_020",
+      "date": "2026-11-25",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 555.54,
+      "referenceNo": "CARD-20261123-HQ",
+      "matchedSaleIds": [
+        "sale_007"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_027"
+      ],
+      "expectedMatchedAmount": 555.54,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-25T11:00:00.000Z"
+    },
+    {
+      "id": "dep_019",
+      "date": "2026-11-24",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 640,
+      "referenceNo": "CDM-20261123-HQ",
+      "matchedSaleIds": [
+        "sale_007"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_025"
+      ],
+      "expectedMatchedAmount": 640,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_018",
+      "date": "2026-11-24",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 264.33,
+      "referenceNo": "DEL-20261122-SB",
+      "matchedSaleIds": [
+        "sale_006"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_024"
+      ],
+      "expectedMatchedAmount": 264.33,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_017",
+      "date": "2026-11-24",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 301.12,
+      "referenceNo": "CARD-20261122-SB",
+      "matchedSaleIds": [
+        "sale_006"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_023"
+      ],
+      "expectedMatchedAmount": 301.12,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_016",
+      "date": "2026-11-23",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 378.84,
+      "referenceNo": "CDM-20261122-SB",
+      "matchedSaleIds": [
+        "sale_006"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_021"
+      ],
+      "expectedMatchedAmount": 378.84,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-23T11:00:00.000Z"
+    },
+    {
+      "id": "dep_015",
+      "date": "2026-11-24",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 434.21,
+      "referenceNo": "DEL-20261122-HQ",
+      "matchedSaleIds": [
+        "sale_005"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_020"
+      ],
+      "expectedMatchedAmount": 434.21,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_014",
+      "date": "2026-11-24",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 602.25,
+      "referenceNo": "CARD-20261122-HQ",
+      "matchedSaleIds": [
+        "sale_005"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_019"
+      ],
+      "expectedMatchedAmount": 602.25,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_013",
+      "date": "2026-11-23",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 678.48,
+      "referenceNo": "CDM-20261122-HQ",
+      "matchedSaleIds": [
+        "sale_005"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_017"
+      ],
+      "expectedMatchedAmount": 678.48,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-23T11:00:00.000Z"
+    },
+    {
+      "id": "dep_012",
+      "date": "2026-11-24",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 299.97,
+      "referenceNo": "DEL-20261121-SB",
+      "matchedSaleIds": [
+        "sale_004"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_016"
+      ],
+      "expectedMatchedAmount": 299.97,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_011",
+      "date": "2026-11-24",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 338.57,
+      "referenceNo": "CARD-20261121-SB",
+      "matchedSaleIds": [
+        "sale_004"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_015"
+      ],
+      "expectedMatchedAmount": 338.57,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_010",
+      "date": "2026-11-22",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 426.36,
+      "referenceNo": "CDM-20261121-SB",
+      "matchedSaleIds": [
+        "sale_004"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_013"
+      ],
+      "expectedMatchedAmount": 426.36,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-22T11:00:00.000Z"
+    },
+    {
+      "id": "dep_009",
+      "date": "2026-11-24",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 498.37,
+      "referenceNo": "DEL-20261121-HQ",
+      "matchedSaleIds": [
+        "sale_003"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_012"
+      ],
+      "expectedMatchedAmount": 498.37,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_008",
+      "date": "2026-11-24",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 677.15,
+      "referenceNo": "CARD-20261121-HQ",
+      "matchedSaleIds": [
+        "sale_003"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_011"
+      ],
+      "expectedMatchedAmount": 677.15,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_007",
+      "date": "2026-11-22",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 773.52,
+      "referenceNo": "CDM-20261121-HQ",
+      "matchedSaleIds": [
+        "sale_003"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_009"
+      ],
+      "expectedMatchedAmount": 773.52,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-22T11:00:00.000Z"
+    },
+    {
+      "id": "dep_006",
+      "date": "2026-11-24",
+      "channel": "delivery_app",
+      "branch": "Subang Branch",
+      "amountReceived": 180,
+      "referenceNo": "DEL-20261120-SB",
+      "matchedSaleIds": [
+        "sale_002"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_008"
+      ],
+      "expectedMatchedAmount": 180,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_005",
+      "date": "2026-11-24",
+      "channel": "card",
+      "branch": "Subang Branch",
+      "amountReceived": 206.85,
+      "referenceNo": "CARD-20261120-SB",
+      "matchedSaleIds": [
+        "sale_002"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_007"
+      ],
+      "expectedMatchedAmount": 206.85,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_004",
+      "date": "2026-11-21",
+      "channel": "cash",
+      "branch": "Subang Branch",
+      "amountReceived": 260,
+      "referenceNo": "CDM-20261120-SB",
+      "matchedSaleIds": [
+        "sale_002"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_005"
+      ],
+      "expectedMatchedAmount": 260,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-21T11:00:00.000Z"
+    },
+    {
+      "id": "dep_003",
+      "date": "2026-11-24",
+      "channel": "delivery_app",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 274,
+      "referenceNo": "DEL-20261120-HQ",
+      "matchedSaleIds": [
+        "sale_001"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_004"
+      ],
+      "expectedMatchedAmount": 274,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Payout aplikasi penghantaran",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_002",
+      "date": "2026-11-24",
+      "channel": "card",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 413.7,
+      "referenceNo": "CARD-20261120-HQ",
+      "matchedSaleIds": [
+        "sale_001"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_003"
+      ],
+      "expectedMatchedAmount": 413.7,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Penyelesaian terminal kad",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "dep_001",
+      "date": "2026-11-21",
+      "channel": "cash",
+      "branch": "Shah Alam HQ",
+      "amountReceived": 460,
+      "referenceNo": "CDM-20261120-HQ",
+      "matchedSaleIds": [
+        "sale_001"
+      ],
+      "matchedPaymentLineIds": [
+        "pay_001"
+      ],
+      "expectedMatchedAmount": 460,
+      "varianceAmount": 0,
+      "status": "matched",
+      "note": "Bank-in tunai harian",
+      "createdAt": "2026-11-21T11:00:00.000Z"
+    }
+  ],
+  "settings": {
+    "billAllocationPercent": 70,
+    "dueSoonDays": 5,
+    "businessName": "Restoran Kopi & Dapur Sdn Bhd",
+    "branches": [
+      "Shah Alam HQ",
+      "Subang Branch"
+    ],
+    "defaultBranch": "Shah Alam HQ",
+    "openingCashOnHand": 800,
+    "openingBankBalance": 6500,
+    "settlementRules": {
+      "cash": {
+        "channel": "cash",
+        "label": "Tunai",
+        "days": 1,
+        "useBusinessDays": false,
+        "defaultFeePercent": 0
+      },
+      "duitnow_qr": {
+        "channel": "duitnow_qr",
+        "label": "DuitNow QR",
+        "days": 0,
+        "useBusinessDays": false,
+        "defaultFeePercent": 0
+      },
+      "card": {
+        "channel": "card",
+        "label": "Kad Debit/Kredit",
+        "days": 2,
+        "useBusinessDays": true,
+        "defaultFeePercent": 1.5
+      },
+      "delivery_app": {
+        "channel": "delivery_app",
+        "label": "Aplikasi Penghantaran",
+        "days": 2,
+        "useBusinessDays": true,
+        "defaultFeePercent": 25
+      }
+    }
+  }
+}

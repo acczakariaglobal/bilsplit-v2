@@ -1,16 +1,17 @@
 import { CheckSquare, Square, X } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
-  CHANNEL_LABEL,
-  PAYMENT_CHANNELS,
+  getActiveChannels,
+  getChannelLabel,
   type FlattenedReceivable,
 } from '../lib/cashflow'
 import { formatDateISO, formatRM, round2 } from '../lib/engine'
-import type { PaymentChannel } from '../types'
+import type { PaymentChannel, SettlementRule } from '../types'
 
 interface DepositModalProps {
   branches: string[]
   defaultBranch: string
+  settlementRules: Record<string, SettlementRule>
   pendingReceivables: FlattenedReceivable[]
   preselectedLineId?: string
   onClose: () => void
@@ -28,11 +29,16 @@ interface DepositModalProps {
 export function DepositModal({
   branches,
   defaultBranch,
+  settlementRules,
   pendingReceivables,
   preselectedLineId,
   onClose,
   onSubmit,
 }: DepositModalProps) {
+  const activeChannels = useMemo(
+    () => getActiveChannels(settlementRules),
+    [settlementRules],
+  )
   const preselected = pendingReceivables.find((r) => r.line.id === preselectedLineId)
 
   const [date, setDate] = useState(formatDateISO())
@@ -154,9 +160,9 @@ export function DepositModal({
                 }}
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               >
-                {PAYMENT_CHANNELS.map((ch) => (
+                {activeChannels.map((ch) => (
                   <option key={ch} value={ch}>
-                    {CHANNEL_LABEL[ch]}
+                    {getChannelLabel(ch, settlementRules)}
                   </option>
                 ))}
               </select>
@@ -230,7 +236,7 @@ export function DepositModal({
 
             {channelCandidates.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                Tiada jualan {CHANNEL_LABEL[channel]} yang menunggu padanan. Anda masih boleh simpan sebagai deposit belum dipadankan.
+                Tiada jualan {getChannelLabel(channel, settlementRules)} yang menunggu padanan. Anda masih boleh simpan sebagai deposit belum dipadankan.
               </div>
             ) : (
               <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 p-2 dark:border-slate-800">

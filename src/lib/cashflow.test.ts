@@ -3,13 +3,17 @@ import type { AppState } from '../types'
 import {
   DEFAULT_SETTLEMENT_RULES,
   addBranch,
+  addPaymentChannel,
   autoMatchUnmatchedDeposits,
   computeCashFlowPosition,
   computeExpectedSettlementDate,
   deleteBranch,
+  deletePaymentChannel,
   evaluateCashFlowAlerts,
+  flattenReceivables,
   recordAndMatchDeposit,
   renameBranch,
+  summarizeByChannel,
 } from './cashflow'
 import { applyDailySale } from './engine'
 
@@ -199,5 +203,54 @@ describe('Cash Flow Monitoring Engine', () => {
     expect(deleted.settings.defaultBranch).toBe('Subang')
     expect(deleted.bills[0].branch).toBe('Subang')
     expect(deleted.sales[0].branch).toBe('Subang')
+  })
+
+  it('adds and deletes custom payment channels and integrates them into sales and cashflow summary', () => {
+    const base = makeState()
+    const added = addPaymentChannel(base, {
+      label: "Touch 'n Go eWallet",
+      days: 1,
+      useBusinessDays: true,
+      defaultFeePercent: 0.5,
+    })
+
+    expect(added.error).toBeUndefined()
+    expect(added.channelKey).toBe('touch_n_go_ewallet')
+    const key = added.channelKey!
+
+    // Duplicate label rejected
+    const dup = addPaymentChannel(added.nextState, {
+      label: "touch 'n go ewallet",
+      days: 1,
+      useBusinessDays: true,
+      defaultFeePercent: 0.5,
+    })
+    expect(dup.error).toContain('sudah wujud')
+
+    // Log a sale on Friday 2026-12-18 using the custom channel -> T+1 business day = Monday 2026-12-21
+    const withSale = applyDailySale(added.nextState, {
+      amount: 0,
+      date: '2026-12-18',
+      branch: 'Main Outlet',
+      paymentInputs: [{ channel: key, grossAmount: 200, feeAmount: 1, refundAmount: 0 }],
+    }).nextState
+
+    const line = withSale.sales[0].paymentLines![0]
+    expect(line.netExpectedAmount).toBe(199)
+    expect(line.expectedSettlementDate).toBe('2026-12-21')
+
+    const summary = summarizeByChannel(
+      flattenReceivables(withSale.sales, withSale.settings.settlementRules, new Date(2026, 11, 19)),
+      withSale.settings.settlementRules,
+    )
+    const customRow = summary.find((r) => r.channel === key)
+    expect(customRow?.label).toBe("Touch 'n Go eWallet")
+    expect(customRow?.pendingAmount).toBe(199)
+
+    // Delete custom channel works, built-in channel stays protected
+    const afterDelete = deletePaymentChannel(added.nextState, key)
+    expect(afterDelete.settings.settlementRules[key]).toBeUndefined()
+    const afterTryBuiltIn = deletePaymentChannel(afterDelete, 'cash')
+    expect(afterTryBuiltIn.settings.settlementRules.cash).toBeDefined()
   })
 })

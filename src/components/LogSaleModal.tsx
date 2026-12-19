@@ -1,9 +1,9 @@
 import { ArrowRight, CheckCircle2, Sparkles, Wallet, X } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
-  CHANNEL_LABEL,
-  PAYMENT_CHANNELS,
   computeExpectedSettlementDate,
+  getActiveChannels,
+  getChannelLabel,
 } from '../lib/cashflow'
 import { formatDateISO, formatRM, round2, simulateAutoSplit } from '../lib/engine'
 import type { Bill, PaymentChannel, SettlementRule } from '../types'
@@ -53,11 +53,17 @@ export function LogSaleModal({
   const [showAdvancedFees, setShowAdvancedFees] = useState(false)
   const [error, setError] = useState('')
 
-  const [drafts, setDrafts] = useState<Record<PaymentChannel, ChannelDraft>>({
-    cash: { gross: '', fee: '', refund: '', feeTouched: false },
-    duitnow_qr: { gross: '', fee: '', refund: '', feeTouched: false },
-    card: { gross: '', fee: '', refund: '', feeTouched: false },
-    delivery_app: { gross: '', fee: '', refund: '', feeTouched: false },
+  const activeChannels = useMemo(
+    () => getActiveChannels(settlementRules),
+    [settlementRules],
+  )
+
+  const [drafts, setDrafts] = useState<Record<string, ChannelDraft>>(() => {
+    const initial: Record<string, ChannelDraft> = {}
+    for (const ch of getActiveChannels(settlementRules)) {
+      initial[ch] = { gross: '', fee: '', refund: '', feeTouched: false }
+    }
+    return initial
   })
 
   const updateChannel = (
@@ -67,7 +73,7 @@ export function LogSaleModal({
   ) => {
     setError('')
     setDrafts((prev) => {
-      const current = prev[channel]
+      const current = prev[channel] ?? { gross: '', fee: '', refund: '', feeTouched: false }
       const next = { ...current, [field]: value }
       if (field === 'gross' && !current.feeTouched) {
         const g = Number(value) || 0
@@ -82,8 +88,8 @@ export function LogSaleModal({
   }
 
   const parsedLines = useMemo(() => {
-    return PAYMENT_CHANNELS.map((channel) => {
-      const d = drafts[channel]
+    return activeChannels.map((channel) => {
+      const d = drafts[channel] ?? { gross: '', fee: '', refund: '', feeTouched: false }
       const grossAmount = Math.max(0, round2(Number(d.gross) || 0))
       const feeAmount = Math.max(0, round2(Number(d.fee) || 0))
       const refundAmount = Math.max(0, round2(Number(d.refund) || 0))
@@ -98,7 +104,7 @@ export function LogSaleModal({
         expectedDate,
       }
     })
-  }, [drafts, date, settlementRules])
+  }, [activeChannels, drafts, date, settlementRules])
 
   const activeLines = parsedLines.filter((l) => l.grossAmount > 0)
   const totalGross = round2(activeLines.reduce((s, l) => s + l.grossAmount, 0))
@@ -228,7 +234,7 @@ export function LogSaleModal({
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {parsedLines.map((line) => {
                 const rule = settlementRules[line.channel]
-                const draft = drafts[line.channel]
+                const draft = drafts[line.channel] ?? { gross: '', fee: '', refund: '', feeTouched: false }
                 return (
                   <div
                     key={line.channel}
@@ -236,7 +242,7 @@ export function LogSaleModal({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                        {CHANNEL_LABEL[line.channel]}
+                        {getChannelLabel(line.channel, settlementRules)}
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         {rule.days === 0
