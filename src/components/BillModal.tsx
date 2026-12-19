@@ -4,11 +4,14 @@ import type { Bill, BillCategory, BillPriority } from '../types'
 
 interface BillModalProps {
   initialBill?: Bill | null
+  branches: string[]
+  defaultBranch: string
   onClose: () => void
   onSave: (data: {
     id?: string
     name: string
     category: BillCategory
+    branch: string
     targetAmount: number
     dueDay: number
     priority: BillPriority
@@ -30,9 +33,16 @@ const PRIORITIES: { value: BillPriority; label: string; hint: string }[] = [
   { value: 'low', label: 'Low', hint: 'Funded 4th' },
 ]
 
-export function BillModal({ initialBill, onClose, onSave }: BillModalProps) {
+export function BillModal({
+  initialBill,
+  branches,
+  defaultBranch,
+  onClose,
+  onSave,
+}: BillModalProps) {
   const [name, setName] = useState(initialBill?.name ?? '')
   const [category, setCategory] = useState<BillCategory>(initialBill?.category ?? 'rent')
+  const [branch, setBranch] = useState(initialBill?.branch ?? defaultBranch)
   const [targetAmount, setTargetAmount] = useState(
     initialBill ? String(initialBill.targetAmount) : '',
   )
@@ -63,6 +73,7 @@ export function BillModal({ initialBill, onClose, onSave }: BillModalProps) {
       id: initialBill?.id,
       name: cleanName,
       category,
+      branch,
       targetAmount: Math.round(parsedTarget * 100) / 100,
       dueDay: parsedDueDay,
       priority,
@@ -142,21 +153,40 @@ export function BillModal({ initialBill, onClose, onSave }: BillModalProps) {
             </div>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Category
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as BillCategory)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Category
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as BillCategory)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Cawangan (Branch)
+              </label>
+              <select
+                value={branch}
+                onChange={(e) => setBranch(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              >
+                {branches.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div>

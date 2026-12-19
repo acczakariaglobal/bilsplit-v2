@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { AppState } from '../types'
 import {
   DEFAULT_SETTLEMENT_RULES,
+  addBranch,
   autoMatchUnmatchedDeposits,
   computeCashFlowPosition,
   computeExpectedSettlementDate,
+  deleteBranch,
   evaluateCashFlowAlerts,
   recordAndMatchDeposit,
+  renameBranch,
 } from './cashflow'
 import { applyDailySale } from './engine'
 
@@ -167,5 +170,34 @@ describe('Cash Flow Monitoring Engine', () => {
     const autoRes = autoMatchUnmatchedDeposits(withUnmatched)
     expect(autoRes.matchedCount).toBe(1)
     expect(autoRes.nextState.deposits[0].status).toBe('matched')
+  })
+
+  it('adds, renames, and deletes branches while cascading updates across bills, sales, and deposits', () => {
+    const base = makeState()
+    const withSale = applyDailySale(base, {
+      amount: 0,
+      date: '2026-12-18',
+      branch: 'Main Outlet',
+      paymentInputs: [{ channel: 'duitnow_qr', grossAmount: 100, feeAmount: 0, refundAmount: 0 }],
+    }).nextState
+
+    // Add new branch
+    const added = addBranch(withSale, 'Bangi Outlet')
+    expect(added.settings.branches).toContain('Bangi Outlet')
+
+    // Rename Main Outlet -> Shah Alam HQ (should cascade to bill, sale, and defaultBranch)
+    const renamed = renameBranch(added, 'Main Outlet', 'Shah Alam HQ')
+    expect(renamed.settings.branches).toContain('Shah Alam HQ')
+    expect(renamed.settings.branches).not.toContain('Main Outlet')
+    expect(renamed.settings.defaultBranch).toBe('Shah Alam HQ')
+    expect(renamed.bills[0].branch).toBe('Shah Alam HQ')
+    expect(renamed.sales[0].branch).toBe('Shah Alam HQ')
+
+    // Delete Shah Alam HQ -> reassigns records to next remaining branch
+    const deleted = deleteBranch(renamed, 'Shah Alam HQ')
+    expect(deleted.settings.branches).not.toContain('Shah Alam HQ')
+    expect(deleted.settings.defaultBranch).toBe('Subang')
+    expect(deleted.bills[0].branch).toBe('Subang')
+    expect(deleted.sales[0].branch).toBe('Subang')
   })
 })

@@ -786,3 +786,85 @@ export function evaluateCashFlowAlerts(
 
   return alerts.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'critical' ? -1 : 1))
 }
+
+/**
+ * Adds a new branch if non-empty and not duplicate (case-insensitive).
+ */
+export function addBranch(state: AppState, name: string): AppState {
+  const clean = name.trim()
+  if (!clean) return state
+  if (state.settings.branches.some((b) => b.toLowerCase() === clean.toLowerCase())) {
+    return state
+  }
+  return {
+    ...state,
+    settings: {
+      ...state.settings,
+      branches: [...state.settings.branches, clean],
+    },
+  }
+}
+
+/**
+ * Renames a branch and cascades the rename across defaultBranch, bills, sales, and deposits.
+ */
+export function renameBranch(state: AppState, oldName: string, newName: string): AppState {
+  const clean = newName.trim()
+  if (!clean || clean === oldName) return state
+  if (
+    state.settings.branches.some(
+      (b) => b !== oldName && b.toLowerCase() === clean.toLowerCase(),
+    )
+  ) {
+    return state
+  }
+
+  return {
+    ...state,
+    settings: {
+      ...state.settings,
+      branches: state.settings.branches.map((b) => (b === oldName ? clean : b)),
+      defaultBranch:
+        state.settings.defaultBranch === oldName ? clean : state.settings.defaultBranch,
+    },
+    bills: state.bills.map((bill) =>
+      bill.branch === oldName ? { ...bill, branch: clean } : bill,
+    ),
+    sales: state.sales.map((sale) =>
+      sale.branch === oldName ? { ...sale, branch: clean } : sale,
+    ),
+    deposits: state.deposits.map((dep) =>
+      dep.branch === oldName ? { ...dep, branch: clean } : dep,
+    ),
+  }
+}
+
+/**
+ * Deletes a branch (keeps at least 1 branch) and reassigns linked records to the fallback default branch.
+ */
+export function deleteBranch(state: AppState, branchName: string): AppState {
+  if (state.settings.branches.length <= 1) return state
+  const remaining = state.settings.branches.filter((b) => b !== branchName)
+  if (remaining.length === state.settings.branches.length) return state
+
+  const nextDefault =
+    state.settings.defaultBranch === branchName ? remaining[0] : state.settings.defaultBranch
+
+  return {
+    ...state,
+    settings: {
+      ...state.settings,
+      branches: remaining,
+      defaultBranch: nextDefault,
+    },
+    bills: state.bills.map((bill) =>
+      bill.branch === branchName ? { ...bill, branch: nextDefault } : bill,
+    ),
+    sales: state.sales.map((sale) =>
+      sale.branch === branchName ? { ...sale, branch: nextDefault } : sale,
+    ),
+    deposits: state.deposits.map((dep) =>
+      dep.branch === branchName ? { ...dep, branch: nextDefault } : dep,
+    ),
+  }
+}

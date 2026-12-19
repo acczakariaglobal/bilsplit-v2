@@ -5,6 +5,7 @@ import {
   Bell,
   Building2,
   Calendar,
+  Check,
   CheckCircle2,
   Cloud,
   CloudOff,
@@ -22,12 +23,14 @@ import {
   RotateCcw,
   Settings,
   SlidersHorizontal,
+  Star,
   Sun,
   Trash2,
   TrendingUp,
   Undo2,
   Upload,
   Wallet,
+  X,
   Zap,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -41,11 +44,14 @@ import { ReminderBanner } from './components/ReminderBanner'
 import {
   CHANNEL_LABEL,
   PAYMENT_CHANNELS,
+  addBranch,
   autoMatchUnmatchedDeposits,
+  deleteBranch,
   evaluateCashFlowAlerts,
   flattenReceivables,
   recordAndMatchDeposit,
   removeDeposit,
+  renameBranch,
 } from './lib/cashflow'
 import {
   PRIORITY_LABEL,
@@ -124,6 +130,8 @@ export default function App() {
   const [preselectedLineId, setPreselectedLineId] = useState<string | undefined>(undefined)
   const [autoMatchMessage, setAutoMatchMessage] = useState<string>('')
   const [newBranchName, setNewBranchName] = useState<string>('')
+  const [editingBranch, setEditingBranch] = useState<string | null>(null)
+  const [editingBranchDraft, setEditingBranchDraft] = useState<string>('')
 
   const hasLoadedCloudRef = useRef(false)
   const skipNextPushRef = useRef(false)
@@ -259,6 +267,7 @@ export default function App() {
     id?: string
     name: string
     category: BillCategory
+    branch: string
     targetAmount: number
     dueDay: number
     priority: BillPriority
@@ -273,6 +282,7 @@ export default function App() {
                   ...b,
                   name: data.name,
                   category: data.category,
+                  branch: data.branch,
                   targetAmount: data.targetAmount,
                   dueDay: data.dueDay,
                   priority: data.priority,
@@ -285,6 +295,7 @@ export default function App() {
         id: generateId('bill'),
         name: data.name,
         category: data.category,
+        branch: data.branch,
         targetAmount: data.targetAmount,
         allocatedAmount: 0,
         dueDay: data.dueDay,
@@ -399,16 +410,31 @@ export default function App() {
   }
 
   const handleAddBranch = () => {
-    const clean = newBranchName.trim()
-    if (!clean || state.settings.branches.includes(clean)) return
+    if (!newBranchName.trim()) return
+    setState((prev) => addBranch(prev, newBranchName))
+    setNewBranchName('')
+  }
+
+  const handleSaveRenameBranch = (oldName: string) => {
+    if (editingBranchDraft.trim() && editingBranchDraft.trim() !== oldName) {
+      setState((prev) => renameBranch(prev, oldName, editingBranchDraft))
+    }
+    setEditingBranch(null)
+    setEditingBranchDraft('')
+  }
+
+  const handleSetDefaultBranch = (branchName: string) => {
     setState((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
-        branches: [...prev.settings.branches, clean],
+        defaultBranch: branchName,
       },
     }))
-    setNewBranchName('')
+  }
+
+  const handleDeleteBranch = (branchName: string) => {
+    setState((prev) => deleteBranch(prev, branchName))
   }
 
   const handleUndoSale = (saleId: string) => {
@@ -1416,26 +1442,116 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Branches */}
+              {/* Branches Management (Add / Edit / Set Default / Delete) */}
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Senarai Cawangan
+                  Pengurusan Cawangan (Tambah / Edit / Lalai)
                 </label>
-                <div className="mb-2 flex flex-wrap gap-1.5">
-                  {state.settings.branches.map((b) => (
-                    <span
-                      key={b}
-                      className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                    >
-                      {b}
-                    </span>
-                  ))}
+                <div className="mb-2.5 space-y-2">
+                  {state.settings.branches.map((b) => {
+                    const isEditing = editingBranch === b
+                    const isDefault = state.settings.defaultBranch === b
+                    return (
+                      <div
+                        key={b}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-slate-800 dark:bg-slate-950/50"
+                      >
+                        {isEditing ? (
+                          <div className="flex flex-1 items-center gap-2">
+                            <input
+                              type="text"
+                              value={editingBranchDraft}
+                              onChange={(e) => setEditingBranchDraft(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleSaveRenameBranch(b)
+                                if (e.key === 'Escape') {
+                                  setEditingBranch(null)
+                                  setEditingBranchDraft('')
+                                }
+                              }}
+                              className="flex-1 rounded-lg border border-emerald-500 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 outline-none dark:bg-slate-900 dark:text-slate-100"
+                              autoFocus
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleSaveRenameBranch(b)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              Simpan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingBranch(null)
+                                setEditingBranchDraft('')
+                              }}
+                              className="rounded-lg border border-slate-200 p-1 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
+                              title="Batal"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                {b}
+                              </span>
+                              {isDefault && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                                  <Star className="h-2.5 w-2.5 fill-current" />
+                                  Lalai
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {!isDefault && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSetDefaultBranch(b)}
+                                  className="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-white dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                                  title="Jadikan cawangan lalai"
+                                >
+                                  Set Lalai
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingBranch(b)
+                                  setEditingBranchDraft(b)
+                                }}
+                                className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-white hover:text-slate-800 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                                title="Edit nama cawangan"
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                              </button>
+                              {state.settings.branches.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteBranch(b)}
+                                  className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-rose-900 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 cursor-pointer"
+                                  title="Padam cawangan (rekod dipindahkan ke cawangan lalai)"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={newBranchName}
                     onChange={(e) => setNewBranchName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleAddBranch()
+                    }}
                     placeholder="Tambah cawangan baru (cth. Bangi Outlet)"
                     className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   />
@@ -1706,6 +1822,8 @@ export default function App() {
       {billModalOpen && (
         <BillModal
           initialBill={editingBill}
+          branches={state.settings.branches}
+          defaultBranch={state.settings.defaultBranch}
           onClose={() => {
             setBillModalOpen(false)
             setEditingBill(null)
