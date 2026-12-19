@@ -1,0 +1,1424 @@
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Bell,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  Download,
+  Edit3,
+  FileSpreadsheet,
+  FileText,
+  LayoutDashboard,
+  Monitor,
+  Moon,
+  Plus,
+  Receipt,
+  RefreshCw,
+  RotateCcw,
+  Settings,
+  SlidersHorizontal,
+  Sun,
+  Trash2,
+  TrendingUp,
+  Undo2,
+  Upload,
+  Wallet,
+  Zap,
+} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BillModal } from './components/BillModal'
+import { HealthyAllocationAdvisor } from './components/HealthyAllocationAdvisor'
+import { LogSaleModal } from './components/LogSaleModal'
+import { PostSaleSummaryModal } from './components/PostSaleSummaryModal'
+import { ReminderBanner } from './components/ReminderBanner'
+import {
+  PRIORITY_LABEL,
+  applyDailySale,
+  computeDashboardMetrics,
+  evaluateReminders,
+  formatRM,
+  formatShortDate,
+  generateId,
+  getEffectiveDueDate,
+  getMonthKey,
+  sortBillsForSplit,
+  undoDailySale,
+} from './lib/engine'
+import { downloadPaymentReportCsv, downloadPaymentReportPdf } from './lib/export'
+import { createDemoState, createEmptyState, loadAppState, saveAppState } from './lib/storage'
+import {
+  fetchCloudState,
+  getWorkspaceId,
+  isSupabaseConfigured,
+  pushCloudState,
+  setWorkspaceId,
+} from './lib/supabase'
+import {
+  applyThemeToDocument,
+  loadThemePreference,
+  saveThemePreference,
+  type ThemePreference,
+} from './lib/theme'
+import type { AppState, Bill, BillCategory, BillPriority, SaleLog } from './types'
+
+type NavTab = 'dashboard' | 'bills' | 'sales' | 'settings'
+type BillFilter = 'all' | 'unpaid' | 'ready' | 'paid'
+
+const PRIORITY_BADGE: Record<BillPriority, string> = {
+  urgent: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/70 dark:text-rose-200 dark:border-rose-900',
+  high: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-900',
+  medium: 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/70 dark:text-sky-200 dark:border-sky-900',
+  low: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+}
+
+const CATEGORY_LABEL: Record<BillCategory, string> = {
+  rent: 'Rent',
+  utilities: 'Utilities',
+  suppliers: 'Suppliers',
+  salaries: 'Salaries',
+  other: 'Other',
+}
+
+export default function App() {
+  const [state, setState] = useState<AppState>(() => loadAppState())
+  const [workspaceId, setWorkspaceIdState] = useState<string>(() => getWorkspaceId())
+  const [workspaceDraft, setWorkspaceDraft] = useState<string>(() => getWorkspaceId())
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'offline' | 'error'>(
+    isSupabaseConfigured ? 'syncing' : 'offline',
+  )
+  const [syncError, setSyncError] = useState<string>('')
+
+  const [themePref, setThemePref] = useState<ThemePreference>(() => loadThemePreference())
+  const [isDark, setIsDark] = useState<boolean>(() => applyThemeToDocument(loadThemePreference()))
+
+  const [activeTab, setActiveTab] = useState<NavTab>('dashboard')
+  const [billFilter, setBillFilter] = useState<BillFilter>('all')
+
+  const [billModalOpen, setBillModalOpen] = useState(false)
+  const [editingBill, setEditingBill] = useState<Bill | null>(null)
+  const [logSaleOpen, setLogSaleOpen] = useState(false)
+  const [recentSale, setRecentSale] = useState<SaleLog | null>(null)
+  const [exportingPdf, setExportingPdf] = useState(false)
+
+  const hasLoadedCloudRef = useRef(false)
+  const skipNextPushRef = useRef(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  // Apply theme & listen to system changes when in 'system' mode
+  useEffect(() => {
+    saveThemePreference(themePref)
+    setIsDark(applyThemeToDocument(themePref))
+
+    if (themePref !== 'system' || typeof window === 'undefined' || !window.matchMedia) return
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = () => setIsDark(applyThemeToDocument('system'))
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [themePref])
+
+  const handleToggleDarkQuick = () => {
+    setThemePref(isDark ? 'light' : 'dark')
+  }
+
+  // Save to localStorage on every state update
+  useEffect(() => {
+    saveAppState(state)
+  }, [state])
+
+  // Initial load from Supabase if configured
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setSyncStatus('offline')
+      return
+    }
+    let cancelled = false
+    setSyncStatus('syncing')
+    setSyncError('')
+
+    fetchCloudState(workspaceId)
+      .then((cloudState) => {
+        if (cancelled) return
+        hasLoadedCloudRef.current = true
+        if (cloudState) {
+          skipNextPushRef.current = true
+          setState(cloudState)
+          setSyncStatus('synced')
+        } else {
+          // Seed cloud workspace with current local state
+          return pushCloudState(workspaceId, state).then(() => {
+            if (!cancelled) setSyncStatus('synced')
+          })
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return
+        hasLoadedCloudRef.current = true
+        setSyncStatus('error')
+        setSyncError(err instanceof Error ? err.message : 'Cloud sync error')
+      })
+
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceId])
+
+  // Push updates to Supabase (debounced)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !hasLoadedCloudRef.current) return
+    if (skipNextPushRef.current) {
+      skipNextPushRef.current = false
+      return
+    }
+
+    setSyncStatus('syncing')
+    const timer = window.setTimeout(() => {
+      pushCloudState(workspaceId, state)
+        .then(() => {
+          setSyncStatus('synced')
+          setSyncError('')
+        })
+        .catch((err) => {
+          setSyncStatus('error')
+          setSyncError(err instanceof Error ? err.message : 'Cloud sync failed')
+        })
+    }, 350)
+
+    return () => window.clearTimeout(timer)
+  }, [state, workspaceId])
+
+  const today = useMemo(() => new Date(), [])
+
+  const metrics = useMemo(() => computeDashboardMetrics(state), [state])
+  const reminders = useMemo(
+    () => evaluateReminders(state.bills, state.monthKey, today, state.settings.dueSoonDays),
+    [state.bills, state.monthKey, today, state.settings.dueSoonDays],
+  )
+
+  const sortedBills = useMemo(() => {
+    const unpaid = sortBillsForSplit(state.bills.filter((b) => !b.paid))
+    const paid = sortBillsForSplit(state.bills.filter((b) => b.paid))
+    return [...unpaid, ...paid]
+  }, [state.bills])
+
+  const filteredBills = useMemo(() => {
+    return sortedBills.filter((b) => {
+      if (billFilter === 'unpaid') return !b.paid
+      if (billFilter === 'paid') return b.paid
+      if (billFilter === 'ready') return !b.paid && b.allocatedAmount >= b.targetAmount
+      return true
+    })
+  }, [sortedBills, billFilter])
+
+  const monthLabel = useMemo(() => {
+    const [y, m] = state.monthKey.split('-').map(Number)
+    return new Date(y, (m || 1) - 1, 1).toLocaleDateString('en-MY', {
+      month: 'long',
+      year: 'numeric',
+    })
+  }, [state.monthKey])
+
+  // Handlers
+  const handleSaveBill = (data: {
+    id?: string
+    name: string
+    category: BillCategory
+    targetAmount: number
+    dueDay: number
+    priority: BillPriority
+  }) => {
+    setState((prev) => {
+      if (data.id) {
+        return {
+          ...prev,
+          bills: prev.bills.map((b) =>
+            b.id === data.id
+              ? {
+                  ...b,
+                  name: data.name,
+                  category: data.category,
+                  targetAmount: data.targetAmount,
+                  dueDay: data.dueDay,
+                  priority: data.priority,
+                }
+              : b,
+          ),
+        }
+      }
+      const newBill: Bill = {
+        id: generateId('bill'),
+        name: data.name,
+        category: data.category,
+        targetAmount: data.targetAmount,
+        allocatedAmount: 0,
+        dueDay: data.dueDay,
+        priority: data.priority,
+        paid: false,
+        createdAt: new Date().toISOString(),
+      }
+      return {
+        ...prev,
+        bills: [...prev.bills, newBill],
+      }
+    })
+    setBillModalOpen(false)
+    setEditingBill(null)
+  }
+
+  const handleDeleteBill = (billId: string) => {
+    setState((prev) => ({
+      ...prev,
+      bills: prev.bills.filter((b) => b.id !== billId),
+    }))
+  }
+
+  const handleTogglePaid = (billId: string) => {
+    setState((prev) => ({
+      ...prev,
+      bills: prev.bills.map((b) => {
+        if (b.id !== billId) return b
+        const nextPaid = !b.paid
+        return {
+          ...b,
+          paid: nextPaid,
+          paidAt: nextPaid ? new Date().toISOString() : undefined,
+        }
+      }),
+    }))
+  }
+
+  const handleMarkPaid = (billId: string) => {
+    setState((prev) => ({
+      ...prev,
+      bills: prev.bills.map((b) =>
+        b.id === billId ? { ...b, paid: true, paidAt: new Date().toISOString() } : b,
+      ),
+    }))
+  }
+
+  const handleLogSale = (input: {
+    amount: number
+    date: string
+    note?: string
+    allocationPercent: number
+  }) => {
+    const { nextState, sale } = applyDailySale(state, input)
+    setState(nextState)
+    setLogSaleOpen(false)
+    setRecentSale(sale)
+  }
+
+  const handleUndoSale = (saleId: string) => {
+    setState((prev) => undoDailySale(prev, saleId))
+  }
+
+  const handleStartNewMonth = () => {
+    const nextMonthKey = getMonthKey(new Date())
+    setState((prev) => ({
+      ...prev,
+      monthKey: nextMonthKey,
+      bills: prev.bills.map((b) => ({
+        ...b,
+        allocatedAmount: 0,
+        paid: false,
+        paidAt: undefined,
+      })),
+      sales: [],
+    }))
+  }
+
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `bilsplit-backup-${state.monthKey}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const handleExportCsv = () => {
+    downloadPaymentReportCsv(state)
+  }
+
+  const handleExportPdf = async () => {
+    if (exportingPdf) return
+    setExportingPdf(true)
+    try {
+      await downloadPaymentReportPdf(state)
+    } finally {
+      setExportingPdf(false)
+    }
+  }
+
+  const handleImportJson = (file: File) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as AppState
+        if (parsed && Array.isArray(parsed.bills) && Array.isArray(parsed.sales) && parsed.settings) {
+          setState(parsed)
+        }
+      } catch {
+        // ignore malformed file
+      }
+    }
+    reader.readAsText(file)
+  }
+
+  const handleSwitchWorkspace = () => {
+    const nextId = setWorkspaceId(workspaceDraft)
+    setWorkspaceDraft(nextId)
+    hasLoadedCloudRef.current = false
+    setWorkspaceIdState(nextId)
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-20 transition-colors dark:bg-slate-950 sm:pb-10">
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
+              <Zap className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="truncate text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg">
+                  BilSplit
+                </h1>
+                <span className="hidden rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300 sm:inline-block">
+                  {monthLabel}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span className="truncate">{state.settings.businessName}</span>
+                <span className="text-slate-300 dark:text-slate-600">&middot;</span>
+                {syncStatus === 'synced' && (
+                  <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                    <Cloud className="h-3.5 w-3.5" />
+                    Synced
+                  </span>
+                )}
+                {syncStatus === 'syncing' && (
+                  <span className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                    Syncing
+                  </span>
+                )}
+                {syncStatus === 'offline' && (
+                  <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                    <CloudOff className="h-3.5 w-3.5" />
+                    Local
+                  </span>
+                )}
+                {syncStatus === 'error' && (
+                  <span
+                    className="inline-flex items-center gap-1 font-medium text-rose-600 dark:text-rose-400"
+                    title={syncError}
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Sync issue
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleDarkQuick}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white cursor-pointer"
+              title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+              aria-label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+            >
+              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingBill(null)
+                setBillModalOpen(true)
+              }}
+              className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:inline-flex cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              Add Bill
+            </button>
+            <button
+              type="button"
+              onClick={() => setLogSaleOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer"
+            >
+              <TrendingUp className="h-4 w-4" />
+              <span>Log Sale</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop Nav Tabs */}
+        <div className="mx-auto hidden max-w-6xl border-t border-slate-100 px-4 dark:border-slate-800 sm:flex sm:px-6">
+          {(
+            [
+              { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+              { id: 'bills', label: `Monthly Bills (${state.bills.length})`, icon: Receipt },
+              { id: 'sales', label: `Daily Sales (${state.sales.length})`, icon: TrendingUp },
+              { id: 'settings', label: 'Split Rules & Settings', icon: Settings },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon
+            const active = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition cursor-pointer ${
+                  active
+                    ? 'border-emerald-600 text-emerald-700 dark:border-emerald-400 dark:text-emerald-400'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {tab.label}
+              </button>
+            )
+          })}
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        {/* DASHBOARD TAB */}
+        {activeTab === 'dashboard' && (
+          <div className="space-y-6">
+            {/* KPI Summary Grid */}
+            <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
+                  <span>Total Sales Logged</span>
+                  <TrendingUp className="h-4 w-4 text-slate-400 dark:text-slate-500" />
+                </div>
+                <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {formatRM(metrics.totalSales)}
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {state.sales.length} daily log{state.sales.length === 1 ? '' : 's'} &middot;{' '}
+                  {state.settings.billAllocationPercent}% split rule
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
+                  <span>Bills Funded</span>
+                  <Receipt className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                </div>
+                <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {formatRM(metrics.totalBillsFunded)}
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-all"
+                      style={{ width: `${metrics.overallBillProgressPct}%` }}
+                    />
+                  </div>
+                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    {metrics.overallBillProgressPct}%
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-2xs dark:border-emerald-900/70 dark:bg-emerald-950/40">
+                <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 uppercase dark:text-emerald-300">
+                  <span>Net Cash Buffer</span>
+                  <Wallet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                </div>
+                <p className="mt-2 text-2xl font-bold text-emerald-950 dark:text-emerald-100 tabular-nums">
+                  {formatRM(metrics.netCashBuffer)}
+                </p>
+                <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
+                  Safe to keep for stock, profit &amp; ops
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
+                  <span>Remaining to Fund</span>
+                  <Calendar className="h-4 w-4 text-slate-400 dark:text-slate-500" />
+                </div>
+                <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {formatRM(metrics.totalBillsRemaining)}
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {metrics.readyToPayCount} ready to pay &middot; {metrics.paidCount}/
+                  {state.bills.length} paid
+                </p>
+              </div>
+            </section>
+
+            {/* Automatic Reminders Section */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Bell className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                    Automatic Reminders
+                  </h2>
+                  {reminders.length > 0 && (
+                    <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 tabular-nums">
+                      {reminders.length}
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Tracks overdue, due soon (&le;{state.settings.dueSoonDays}d), behind pace &amp; 100% funded
+                </span>
+              </div>
+
+              <ReminderBanner reminders={reminders} onMarkPaid={handleMarkPaid} />
+            </section>
+
+            {/* Monthly Bills Progress Overview */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                    Monthly Bills Auto-Split Queue
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Ordered by priority (Urgent &rarr; High &rarr; Medium &rarr; Low) and due date
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportCsv}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                    title="Export payment report as CSV"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                    CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportPdf}
+                    disabled={exportingPdf}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                    title="Export payment report as PDF"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+                    {exportingPdf ? 'Exporting...' : 'PDF'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingBill(null)
+                      setBillModalOpen(true)
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Bill
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('bills')}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer"
+                  >
+                    Manage all
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {sortedBills.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
+                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    No monthly bills yet
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Add your rent, utilities, suppliers, or staff salaries to start auto-splitting daily sales.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingBill(null)
+                      setBillModalOpen(true)
+                    }}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add First Bill
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {sortedBills.map((bill) => {
+                    const pct =
+                      bill.targetAmount > 0
+                        ? Math.min(100, Math.round((bill.allocatedAmount / bill.targetAmount) * 100))
+                        : 100
+                    const isReady = !bill.paid && bill.allocatedAmount >= bill.targetAmount
+                    const dueDate = getEffectiveDueDate(state.monthKey, bill.dueDay)
+                    return (
+                      <div
+                        key={bill.id}
+                        className={`rounded-xl border p-4 transition ${
+                          bill.paid
+                            ? 'border-slate-100 bg-slate-50/70 opacity-75 dark:border-slate-800/80 dark:bg-slate-950/50'
+                            : isReady
+                              ? 'border-emerald-200 bg-emerald-50/30 dark:border-emerald-900/70 dark:bg-emerald-950/25'
+                              : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950/40'
+                        }`}
+                      >
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${PRIORITY_BADGE[bill.priority]}`}
+                              >
+                                {PRIORITY_LABEL[bill.priority]}
+                              </span>
+                              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                {CATEGORY_LABEL[bill.category]}
+                              </span>
+                              <span className="text-xs text-slate-400 dark:text-slate-600">&middot;</span>
+                              <span className="text-xs text-slate-600 dark:text-slate-300">
+                                Due {formatShortDate(dueDate)}
+                              </span>
+                              {bill.paid && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  Paid
+                                </span>
+                              )}
+                              {isReady && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  100% Ready to Pay
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                              <h3 className="truncate text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
+                                {bill.name}
+                              </h3>
+                              <div className="shrink-0 text-right text-xs sm:text-sm tabular-nums">
+                                <span className="font-bold text-slate-900 dark:text-slate-100">
+                                  {formatRM(bill.allocatedAmount)}
+                                </span>{' '}
+                                <span className="text-slate-500 dark:text-slate-400">
+                                  / {formatRM(bill.targetAmount)}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="mt-2 flex items-center gap-2.5">
+                              <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                <div
+                                  className={`h-full rounded-full transition-all ${
+                                    bill.paid
+                                      ? 'bg-slate-400 dark:bg-slate-600'
+                                      : isReady
+                                        ? 'bg-emerald-500'
+                                        : 'bg-emerald-600'
+                                  }`}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              <span className="w-10 text-right text-xs font-semibold text-slate-600 dark:text-slate-400 tabular-nums">
+                                {pct}%
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2 sm:pl-2">
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePaid(bill.id)}
+                              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                                bill.paid
+                                  ? 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                  : isReady
+                                    ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                              }`}
+                            >
+                              {bill.paid ? 'Mark Unpaid' : 'Mark Paid'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* MONTHLY BILLS TAB */}
+        {activeTab === 'bills' && (
+          <div className="space-y-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Monthly Bills</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Total target:{' '}
+                  <strong className="text-slate-800 dark:text-slate-200 tabular-nums">
+                    {formatRM(metrics.totalBillTargets)}
+                  </strong>{' '}
+                  &middot; Funded:{' '}
+                  <strong className="tabular-nums text-emerald-700 dark:text-emerald-400">
+                    {formatRM(metrics.totalBillsFunded)}
+                  </strong>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  Export CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportPdf}
+                  disabled={exportingPdf}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <FileText className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+                  {exportingPdf ? 'Generating PDF...' : 'Export PDF'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStartNewMonth}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Start New Month
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingBill(null)
+                    setBillModalOpen(true)
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Monthly Bill
+                </button>
+              </div>
+            </div>
+
+            {/* Filter Pills */}
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: 'all', label: `All (${state.bills.length})` },
+                  { id: 'unpaid', label: `Unpaid (${metrics.unpaidCount})` },
+                  { id: 'ready', label: `100% Ready (${metrics.readyToPayCount})` },
+                  { id: 'paid', label: `Paid (${metrics.paidCount})` },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setBillFilter(f.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    billFilter === f.id
+                      ? 'bg-slate-900 text-white dark:bg-emerald-600 dark:text-white'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Bills Table / Cards */}
+            <div className="space-y-3">
+              {filteredBills.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                  No bills match this filter.
+                </div>
+              ) : (
+                filteredBills.map((bill) => {
+                  const pct =
+                    bill.targetAmount > 0
+                      ? Math.min(100, Math.round((bill.allocatedAmount / bill.targetAmount) * 100))
+                      : 100
+                  const remaining = Math.max(0, bill.targetAmount - bill.allocatedAmount)
+                  const dueDate = getEffectiveDueDate(state.monthKey, bill.dueDay)
+                  return (
+                    <div
+                      key={bill.id}
+                      className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${PRIORITY_BADGE[bill.priority]}`}
+                          >
+                            {PRIORITY_LABEL[bill.priority]}
+                          </span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            {CATEGORY_LABEL[bill.category]} &middot; Due {formatShortDate(dueDate)}
+                          </span>
+                          {bill.paid && (
+                            <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                              Paid
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
+                          {bill.name}
+                        </h3>
+                        <div className="mt-2 flex items-center gap-3">
+                          <div className="h-2 max-w-xs flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                              className="h-full rounded-full bg-emerald-600"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
+                            {formatRM(bill.allocatedAmount)} / {formatRM(bill.targetAmount)} ({pct}%)
+                          </span>
+                          {!bill.paid && remaining > 0 && (
+                            <span className="hidden text-xs text-slate-400 dark:text-slate-500 sm:inline tabular-nums">
+                              &middot; {formatRM(remaining)} left
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePaid(bill.id)}
+                          className={`rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer ${
+                            bill.paid
+                              ? 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                              : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                          }`}
+                        >
+                          {bill.paid ? 'Unmark Paid' : 'Mark Paid'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingBill(bill)
+                            setBillModalOpen(true)
+                          }}
+                          className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                          title="Edit bill"
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteBill(bill.id)}
+                          className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-rose-900 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 cursor-pointer"
+                          title="Delete bill"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* DAILY SALES TAB */}
+        {activeTab === 'sales' && (
+          <div className="space-y-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                  Daily Sales &amp; Split History
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Every logged sale automatically splits into unpaid bills and your net cash buffer.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  Export CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportPdf}
+                  disabled={exportingPdf}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <FileText className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                  {exportingPdf ? 'Generating PDF...' : 'Export PDF'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLogSaleOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                  Log Daily Sale
+                </button>
+              </div>
+            </div>
+
+            {state.sales.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  No daily sales logged yet
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  At the end of the day, key in your total sales in RM to auto-fund your bills.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setLogSaleOpen(true)}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                >
+                  <TrendingUp className="h-4 w-4" />
+                  Log Today&apos;s Sale
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {state.sales.map((sale) => (
+                  <div
+                    key={sale.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
+                            {sale.date}
+                          </span>
+                          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            {sale.allocationPercent}% Bills / {100 - sale.allocationPercent}% Buffer
+                          </span>
+                        </div>
+                        <p className="mt-2 text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                          {formatRM(sale.amount)}
+                        </p>
+                        {sale.note && (
+                          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            {sale.note}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                        <div className="rounded-xl bg-slate-50 px-3 py-1.5 text-xs dark:bg-slate-800/80 tabular-nums">
+                          <span className="text-slate-500 dark:text-slate-400">To Bills:</span>{' '}
+                          <strong className="text-slate-900 dark:text-slate-100">
+                            {formatRM(sale.totalAllocatedToBills)}
+                          </strong>
+                        </div>
+                        <div className="rounded-xl bg-emerald-50 px-3 py-1.5 text-xs dark:bg-emerald-950/60 tabular-nums">
+                          <span className="text-emerald-700 dark:text-emerald-300">Cash Buffer:</span>{' '}
+                          <strong className="text-emerald-900 dark:text-emerald-100">
+                            +{formatRM(sale.netCashBufferAdded)}
+                          </strong>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleUndoSale(sale.id)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-rose-900 dark:hover:bg-rose-950/60 dark:hover:text-rose-300 cursor-pointer"
+                          title="Undo this sale and reverse its bill allocations"
+                        >
+                          <Undo2 className="h-3.5 w-3.5" />
+                          Undo
+                        </button>
+                      </div>
+                    </div>
+
+                    {sale.allocations.length > 0 && (
+                      <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                        {sale.allocations.map((a) => (
+                          <div
+                            key={`${sale.id}_${a.billId}`}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1 text-xs dark:border-slate-800 dark:bg-slate-950/60"
+                          >
+                            <span className="font-medium text-slate-700 dark:text-slate-300">
+                              {a.billName}
+                            </span>
+                            <span className="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                              +{formatRM(a.amount)}
+                            </span>
+                            {a.reachedFull && (
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SETTINGS TAB */}
+        {activeTab === 'settings' && (
+          <div className="mx-auto max-w-2xl space-y-5">
+            {/* Appearance / Dark Theme */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-3 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center gap-2">
+                {isDark ? (
+                  <Moon className="h-5 w-5 text-emerald-400" />
+                ) : (
+                  <Sun className="h-5 w-5 text-emerald-600" />
+                )}
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  Appearance &amp; Theme
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Choose Light, Dark, or follow your device&apos;s system theme automatically.
+              </p>
+              <div className="grid grid-cols-3 gap-2.5 pt-1">
+                {(
+                  [
+                    { id: 'light', label: 'Light', icon: Sun },
+                    { id: 'dark', label: 'Dark', icon: Moon },
+                    { id: 'system', label: 'System', icon: Monitor },
+                  ] as const
+                ).map((opt) => {
+                  const Icon = opt.icon
+                  const active = themePref === opt.id
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setThemePref(opt.id)}
+                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
+                        active
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-500'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {opt.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center gap-2.5">
+                <SlidersHorizontal className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                  Auto-Split &amp; Reminder Rules
+                </h2>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Business Name
+                </label>
+                <div className="relative">
+                  <Building2 className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+                  <input
+                    type="text"
+                    value={state.settings.businessName}
+                    onChange={(e) =>
+                      setState((prev) => ({
+                        ...prev,
+                        settings: { ...prev.settings, businessName: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-3.5 pl-10 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Default Auto-Split Percentage to Bills
+                  </label>
+                  <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-sm font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 tabular-nums">
+                    {state.settings.billAllocationPercent}% Bills &middot;{' '}
+                    {100 - state.settings.billAllocationPercent}% Cash Buffer
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="10"
+                  max="95"
+                  step="5"
+                  value={state.settings.billAllocationPercent}
+                  onChange={(e) =>
+                    setState((prev) => ({
+                      ...prev,
+                      settings: {
+                        ...prev.settings,
+                        billAllocationPercent: Number(e.target.value),
+                      },
+                    }))
+                  }
+                  className="w-full accent-emerald-600 cursor-pointer"
+                />
+                <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    className="bg-emerald-600 transition-all"
+                    style={{ width: `${state.settings.billAllocationPercent}%` }}
+                  />
+                  <div
+                    className="bg-emerald-200 transition-all dark:bg-emerald-900/70"
+                    style={{ width: `${100 - state.settings.billAllocationPercent}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  For every RM 1,000 in daily sales,{' '}
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {formatRM(state.settings.billAllocationPercent * 10)}
+                  </strong>{' '}
+                  goes to unpaid bills (priority order with rollover) and{' '}
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {formatRM((100 - state.settings.billAllocationPercent) * 10)}
+                  </strong>{' '}
+                  stays in your Net Cash Buffer.
+                </p>
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    &ldquo;Due Soon&rdquo; Reminder Window
+                  </label>
+                  <span className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                    {state.settings.dueSoonDays} days before due date
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="14"
+                  value={state.settings.dueSoonDays}
+                  onChange={(e) =>
+                    setState((prev) => ({
+                      ...prev,
+                      settings: { ...prev.settings, dueSoonDays: Number(e.target.value) },
+                    }))
+                  }
+                  className="w-full accent-emerald-600 cursor-pointer"
+                />
+              </div>
+            </div>
+
+            {/* Healthy Category Allocation Guide */}
+            <HealthyAllocationAdvisor
+              bills={state.bills}
+              currentSplitPercent={state.settings.billAllocationPercent}
+              loggedMonthlySales={metrics.totalSales}
+              onApplySplitPercent={(pct) =>
+                setState((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, billAllocationPercent: pct },
+                }))
+              }
+            />
+
+            {/* Supabase Cloud Workspace */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-3 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Cloud className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                    Supabase Cloud Sync
+                  </h3>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    isSupabaseConfigured
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                  }`}
+                >
+                  {isSupabaseConfigured ? 'Connected' : 'Local Only'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Use the same Workspace ID on your phone and laptop to keep bills and daily sales synced in Supabase.
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={workspaceDraft}
+                  onChange={(e) => setWorkspaceDraft(e.target.value)}
+                  placeholder="default"
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+                <button
+                  type="button"
+                  onClick={handleSwitchWorkspace}
+                  className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white cursor-pointer"
+                >
+                  Switch Workspace
+                </button>
+              </div>
+            </div>
+
+            {/* Data Management & Reports */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4 dark:border-slate-800 dark:bg-slate-900">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  Payment Reports &amp; Backup
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  Export your monthly bills, payment statuses, and daily sales auto-split ledger for review or bookkeeping.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-4 w-4" />
+                  Export Payment Report (CSV)
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportPdf}
+                  disabled={exportingPdf}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white cursor-pointer"
+                >
+                  <FileText className="h-4 w-4" />
+                  {exportingPdf ? 'Generating PDF...' : 'Export Payment Report (PDF)'}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={handleExportJson}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <Download className="h-4 w-4" />
+                  Export JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <Upload className="h-4 w-4" />
+                  Import JSON
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) handleImportJson(file)
+                    e.target.value = ''
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setState(createDemoState())}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-950 cursor-pointer"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  Load Sample Cafe Data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setState(createEmptyState())}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-950 cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Clear All Data
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="fixed right-0 bottom-0 left-0 z-30 flex border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 sm:hidden">
+        {(
+          [
+            { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+            { id: 'bills', label: 'Bills', icon: Receipt },
+            { id: 'sales', label: 'Sales', icon: TrendingUp },
+            { id: 'settings', label: 'Settings', icon: Settings },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon
+          const active = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${
+                active
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <Icon className="h-5 w-5" />
+              {tab.label}
+            </button>
+          )
+        })}
+      </nav>
+
+      {/* Modals */}
+      {billModalOpen && (
+        <BillModal
+          initialBill={editingBill}
+          onClose={() => {
+            setBillModalOpen(false)
+            setEditingBill(null)
+          }}
+          onSave={handleSaveBill}
+        />
+      )}
+
+      {logSaleOpen && (
+        <LogSaleModal
+          bills={state.bills}
+          defaultAllocationPercent={state.settings.billAllocationPercent}
+          onClose={() => setLogSaleOpen(false)}
+          onSubmit={handleLogSale}
+        />
+      )}
+
+      {recentSale && (
+        <PostSaleSummaryModal
+          sale={recentSale}
+          reminders={reminders}
+          onMarkPaid={handleMarkPaid}
+          onClose={() => setRecentSale(null)}
+        />
+      )}
+    </div>
+  )
+}
