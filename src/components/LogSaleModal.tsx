@@ -1,55 +1,147 @@
 import { ArrowRight, CheckCircle2, Sparkles, Wallet, X } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
-import { formatDateISO, formatRM, simulateAutoSplit } from '../lib/engine'
-import type { Bill } from '../types'
+import {
+  CHANNEL_LABEL,
+  PAYMENT_CHANNELS,
+  computeExpectedSettlementDate,
+} from '../lib/cashflow'
+import { formatDateISO, formatRM, round2, simulateAutoSplit } from '../lib/engine'
+import type { Bill, PaymentChannel, SettlementRule } from '../types'
 
 interface LogSaleModalProps {
   bills: Bill[]
+  branches: string[]
+  defaultBranch: string
   defaultAllocationPercent: number
+  settlementRules: Record<PaymentChannel, SettlementRule>
   onClose: () => void
-  onSubmit: (data: { amount: number; date: string; note?: string; allocationPercent: number }) => void
+  onSubmit: (data: {
+    amount: number
+    date: string
+    branch: string
+    note?: string
+    allocationPercent: number
+    paymentInputs: Array<{
+      channel: PaymentChannel
+      grossAmount: number
+      feeAmount: number
+      refundAmount: number
+    }>
+  }) => void
+}
+
+interface ChannelDraft {
+  gross: string
+  fee: string
+  refund: string
+  feeTouched: boolean
 }
 
 export function LogSaleModal({
   bills,
+  branches,
+  defaultBranch,
   defaultAllocationPercent,
+  settlementRules,
   onClose,
   onSubmit,
 }: LogSaleModalProps) {
-  const [amount, setAmount] = useState('')
   const [date, setDate] = useState(formatDateISO())
+  const [branch, setBranch] = useState(defaultBranch || branches[0] || 'Main Outlet')
   const [note, setNote] = useState('')
   const [allocationPercent, setAllocationPercent] = useState(defaultAllocationPercent)
+  const [showAdvancedFees, setShowAdvancedFees] = useState(false)
   const [error, setError] = useState('')
 
-  const numericAmount = Number(amount) || 0
+  const [drafts, setDrafts] = useState<Record<PaymentChannel, ChannelDraft>>({
+    cash: { gross: '', fee: '', refund: '', feeTouched: false },
+    duitnow_qr: { gross: '', fee: '', refund: '', feeTouched: false },
+    card: { gross: '', fee: '', refund: '', feeTouched: false },
+    delivery_app: { gross: '', fee: '', refund: '', feeTouched: false },
+  })
+
+  const updateChannel = (
+    channel: PaymentChannel,
+    field: 'gross' | 'fee' | 'refund',
+    value: string,
+  ) => {
+    setError('')
+    setDrafts((prev) => {
+      const current = prev[channel]
+      const next = { ...current, [field]: value }
+      if (field === 'gross' && !current.feeTouched) {
+        const g = Number(value) || 0
+        const defaultPct = settlementRules[channel]?.defaultFeePercent ?? 0
+        next.fee = g > 0 && defaultPct > 0 ? String(round2((g * defaultPct) / 100)) : ''
+      }
+      if (field === 'fee') {
+        next.feeTouched = true
+      }
+      return { ...prev, [channel]: next }
+    })
+  }
+
+  const parsedLines = useMemo(() => {
+    return PAYMENT_CHANNELS.map((channel) => {
+      const d = drafts[channel]
+      const grossAmount = Math.max(0, round2(Number(d.gross) || 0))
+      const feeAmount = Math.max(0, round2(Number(d.fee) || 0))
+      const refundAmount = Math.max(0, round2(Number(d.refund) || 0))
+      const netExpected = Math.max(0, round2(grossAmount - feeAmount - refundAmount))
+      const expectedDate = computeExpectedSettlementDate(date, settlementRules[channel])
+      return {
+        channel,
+        grossAmount,
+        feeAmount,
+        refundAmount,
+        netExpected,
+        expectedDate,
+      }
+    })
+  }, [drafts, date, settlementRules])
+
+  const activeLines = parsedLines.filter((l) => l.grossAmount > 0)
+  const totalGross = round2(activeLines.reduce((s, l) => s + l.grossAmount, 0))
+  const totalFees = round2(activeLines.reduce((s, l) => s + l.feeAmount, 0))
+  const totalRefunds = round2(activeLines.reduce((s, l) => s + l.refundAmount, 0))
+  const totalNet = round2(activeLines.reduce((s, l) => s + l.netExpected, 0))
+
   const preview = useMemo(
-    () => simulateAutoSplit(bills, numericAmount, allocationPercent),
-    [bills, numericAmount, allocationPercent],
+    () => simulateAutoSplit(bills, totalNet, allocationPercent),
+    [bills, totalNet, allocationPercent],
   )
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError('Enter today’s total sales amount in RM.')
+    if (activeLines.length === 0 || totalNet <= 0) {
+      setError('Masukkan sekurang-kurangnya satu jumlah jualan (Tunai, DuitNow QR, Kad, atau Delivery).')
       return
     }
     onSubmit({
-      amount: numericAmount,
+      amount: totalNet,
       date,
+      branch,
       note: note.trim() || undefined,
       allocationPercent,
+      paymentInputs: activeLines.map((l) => ({
+        channel: l.channel,
+        grossAmount: l.grossAmount,
+        feeAmount: l.feeAmount,
+        refundAmount: l.refundAmount,
+      })),
     })
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs dark:bg-black/70">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Log Daily Sales</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              Rekod Jualan Harian &amp; Pecahan Bayaran
+            </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Auto-splits into unpaid bills by priority &amp; keeps the rest as cash buffer.
+              Rekod sekali sahaja — terus kira tarikh terimaan cash flow &amp; auto-split ke bil bulanan.
             </p>
           </div>
           <button
@@ -68,46 +160,40 @@ export function LogSaleModal({
             </div>
           )}
 
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Total Daily Sales (RM)
-            </label>
-            <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base font-bold text-slate-400 dark:text-slate-500">
-                RM
-              </span>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                value={amount}
-                onChange={(e) => {
-                  setAmount(e.target.value)
-                  setError('')
-                }}
-                placeholder="1500.00"
-                className="w-full rounded-xl border border-slate-300 bg-white py-3 pr-4 pl-13 text-lg font-semibold tabular-nums text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
-                autoFocus
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* Date, Branch, Split % */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Sale Date
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Tarikh Jualan
               </label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 flex items-center justify-between text-sm font-medium text-slate-700 dark:text-slate-300">
-                <span>Split to Bills</span>
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Cawangan
+              </label>
+              <select
+                value={branch}
+                onChange={(e) => setBranch(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              >
+                {branches.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span>Auto-Split ke Bil</span>
                 <span className="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                   {allocationPercent}%
                 </span>
@@ -124,43 +210,168 @@ export function LogSaleModal({
             </div>
           </div>
 
+          {/* Multi-Channel Payment Inputs */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-300">
+                Pecahan Mengikut Kaedah Bayaran (RM)
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAdvancedFees((v) => !v)}
+                className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
+              >
+                {showAdvancedFees ? 'Sembunyi Caj & Refund' : 'Edit Caj / Komisen & Refund'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {parsedLines.map((line) => {
+                const rule = settlementRules[line.channel]
+                const draft = drafts[line.channel]
+                return (
+                  <div
+                    key={line.channel}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                        {CHANNEL_LABEL[line.channel]}
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        {rule.days === 0
+                          ? 'Serta-merta'
+                          : `Dijangka ${line.expectedDate}`}
+                      </span>
+                    </div>
+
+                    <div className="relative mt-2">
+                      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-bold text-slate-400">
+                        RM
+                      </span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={draft.gross}
+                        onChange={(e) => updateChannel(line.channel, 'gross', e.target.value)}
+                        placeholder="0.00 (Jumlah Kasar)"
+                        className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                    </div>
+
+                    {(showAdvancedFees || line.feeAmount > 0 || line.refundAmount > 0) && (
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                            Caj/Komisen ({rule.defaultFeePercent}%)
+                          </label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={draft.fee}
+                            onChange={(e) => updateChannel(line.channel, 'fee', e.target.value)}
+                            placeholder="0.00"
+                            className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs tabular-nums text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                            Bayaran Balik (RM)
+                          </label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={draft.refund}
+                            onChange={(e) => updateChannel(line.channel, 'refund', e.target.value)}
+                            placeholder="0.00"
+                            className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs tabular-nums text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {line.grossAmount > 0 && (
+                      <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
+                        <span>Bersih dijangka:</span>
+                        <strong className="text-emerald-700 dark:text-emerald-400">
+                          {formatRM(line.netExpected)}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Gross / Fee / Refund / Net Summary Strip */}
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-950 sm:grid-cols-4">
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Jumlah Kasar</span>
+                <p className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {formatRM(totalGross)}
+                </p>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Caj / Komisen</span>
+                <p className="font-bold text-amber-700 dark:text-amber-400 tabular-nums">
+                  -{formatRM(totalFees)}
+                </p>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Bayaran Balik</span>
+                <p className="font-bold text-rose-700 dark:text-rose-400 tabular-nums">
+                  -{formatRM(totalRefunds)}
+                </p>
+              </div>
+              <div>
+                <span className="text-emerald-700 dark:text-emerald-400">Bersih Dijangka</span>
+                <p className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                  {formatRM(totalNet)}
+                </p>
+              </div>
+            </div>
+          </div>
+
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Note <span className="font-normal text-slate-400 dark:text-slate-500">(optional)</span>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Nota <span className="font-normal text-slate-400">(pilihan)</span>
             </label>
             <input
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Walk-in + GrabFood + QR Pay"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
+              placeholder="cth. Jualan shift petang + GrabFood & Foodpanda"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
 
           {/* Live Auto-Split Preview */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/70">
-            <div className="mb-2.5 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-300">
                 <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Live Auto-Split Preview
+                Live Auto-Split Preview (Atas Jumlah Bersih)
               </div>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-                {allocationPercent}% Bills / {100 - allocationPercent}% Cash Buffer
+                {allocationPercent}% Bil / {100 - allocationPercent}% Buffer
               </span>
             </div>
 
-            {numericAmount <= 0 ? (
+            {totalNet <= 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Enter your sales amount above to see how BilSplit automatically distributes it across unpaid bills.
+                Masukkan jumlah jualan di atas untuk lihat pecahan automatik ke bil bulanan.
               </p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {preview.allocations.length > 0 ? (
                   <div className="space-y-1.5">
                     {preview.allocations.map((alloc) => (
                       <div
                         key={alloc.billId}
-                        className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs shadow-2xs dark:bg-slate-900"
+                        className="flex items-center justify-between rounded-lg bg-white px-3 py-1.5 text-xs shadow-2xs dark:bg-slate-900"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <ArrowRight className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -170,7 +381,7 @@ export function LogSaleModal({
                           {alloc.reachedFull && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
                               <CheckCircle2 className="h-3 w-3" />
-                              100% Full
+                              100%
                             </span>
                           )}
                         </div>
@@ -182,19 +393,14 @@ export function LogSaleModal({
                   </div>
                 ) : (
                   <p className="rounded-lg bg-white px-3 py-2 text-xs text-emerald-700 dark:bg-slate-900 dark:text-emerald-300">
-                    All unpaid bills are already 100% funded! Entire sale rolls into Net Cash Buffer.
+                    Semua bil sudah 100% penuh! Keseluruhan jualan masuk ke Net Cash Buffer.
                   </p>
                 )}
 
                 <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs dark:border-emerald-900/70 dark:bg-emerald-950/50">
                   <div className="flex items-center gap-1.5 font-semibold text-emerald-900 dark:text-emerald-200">
                     <Wallet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                    Net Cash Buffer Kept
-                    {preview.surplusToBuffer > 0 && (
-                      <span className="font-normal text-emerald-700 dark:text-emerald-300">
-                        (incl. {formatRM(preview.surplusToBuffer)} rollover)
-                      </span>
-                    )}
+                    Net Cash Buffer Disimpan
                   </div>
                   <span className="font-bold text-emerald-900 dark:text-emerald-100 tabular-nums">
                     +{formatRM(preview.netCashBufferAdded)}
@@ -210,13 +416,13 @@ export function LogSaleModal({
               onClick={onClose}
               className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
             >
-              Save &amp; Auto-Split
+              Simpan &amp; Auto-Split
             </button>
           </div>
         </form>

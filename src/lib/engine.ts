@@ -2,12 +2,15 @@ import type {
   AppState,
   Bill,
   BillPriority,
+  PaymentChannel,
   ReminderItem,
   ReminderType,
   SaleAllocation,
   SaleLog,
+  SalePaymentLine,
   SplitSimulation,
 } from '../types'
+import { DEFAULT_SETTLEMENT_RULES, buildPaymentLine } from './cashflow'
 
 export const PRIORITY_RANK: Record<BillPriority, number> = {
   urgent: 0,
@@ -165,12 +168,39 @@ export function applyDailySale(
   input: {
     amount: number
     date: string
+    branch?: string
     note?: string
     allocationPercent?: number
+    paymentInputs?: Array<{
+      channel: PaymentChannel
+      grossAmount: number
+      feeAmount?: number
+      refundAmount?: number
+    }>
   },
 ): { nextState: AppState; sale: SaleLog } {
+  const rules = state.settings.settlementRules ?? DEFAULT_SETTLEMENT_RULES
+  const paymentLines: SalePaymentLine[] =
+    input.paymentInputs && input.paymentInputs.length > 0
+      ? input.paymentInputs
+          .filter((p) => p.grossAmount > 0)
+          .map((p) => buildPaymentLine(p, input.date, rules))
+      : [
+          buildPaymentLine(
+            { channel: 'duitnow_qr', grossAmount: input.amount, feeAmount: 0, refundAmount: 0 },
+            input.date,
+            rules,
+          ),
+        ]
+
+  const grossAmount = round2(paymentLines.reduce((sum, l) => sum + l.grossAmount, 0))
+  const totalFees = round2(paymentLines.reduce((sum, l) => sum + l.feeAmount, 0))
+  const totalRefunds = round2(paymentLines.reduce((sum, l) => sum + l.refundAmount, 0))
+  const netExpectedTotal = round2(paymentLines.reduce((sum, l) => sum + l.netExpectedAmount, 0))
+  const effectiveSaleAmount = paymentLines.length > 0 ? netExpectedTotal : input.amount
+
   const pct = input.allocationPercent ?? state.settings.billAllocationPercent
-  const sim = simulateAutoSplit(state.bills, input.amount, pct)
+  const sim = simulateAutoSplit(state.bills, effectiveSaleAmount, pct)
 
   const allocByBillId = new Map<string, number>()
   for (const alloc of sim.allocations) {
@@ -189,7 +219,12 @@ export function applyDailySale(
   const sale: SaleLog = {
     id: generateId('sale'),
     date: input.date,
+    branch: input.branch || state.settings.defaultBranch || 'Main Outlet',
     amount: sim.saleAmount,
+    grossAmount,
+    totalFees,
+    totalRefunds,
+    paymentLines,
     allocationPercent: sim.allocationPercent,
     intendedBillPool: sim.intendedBillPool,
     totalAllocatedToBills: sim.totalAllocatedToBills,

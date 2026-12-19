@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AppState, Bill } from '../types'
+import { DEFAULT_SETTLEMENT_RULES } from './cashflow'
 import {
   applyDailySale,
   evaluateReminders,
@@ -70,7 +71,17 @@ describe('Auto-Split Engine', () => {
       monthKey: '2026-12',
       bills: [makeBill({ id: 'b1', name: 'Rent', targetAmount: 1000, allocatedAmount: 100 })],
       sales: [],
-      settings: { billAllocationPercent: 50, dueSoonDays: 5, businessName: 'Test' },
+      deposits: [],
+      settings: {
+        billAllocationPercent: 50,
+        dueSoonDays: 5,
+        businessName: 'Test',
+        branches: ['Main Outlet'],
+        defaultBranch: 'Main Outlet',
+        openingCashOnHand: 0,
+        openingBankBalance: 0,
+        settlementRules: { ...DEFAULT_SETTLEMENT_RULES },
+      },
     }
 
     const { nextState, sale } = applyDailySale(state, { amount: 800, date: '2026-12-15' })

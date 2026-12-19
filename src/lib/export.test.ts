@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AppState } from '../types'
+import { DEFAULT_SETTLEMENT_RULES } from './cashflow'
 import { applyDailySale } from './engine'
 import { buildPaymentReportCsv, escapeCsvCell } from './export'
 
@@ -18,6 +19,11 @@ describe('Payment Report Export (CSV)', () => {
         businessName: 'Kopi, Tea & Co.',
         billAllocationPercent: 60,
         dueSoonDays: 5,
+        branches: ['Main Outlet'],
+        defaultBranch: 'Main Outlet',
+        openingCashOnHand: 0,
+        openingBankBalance: 0,
+        settlementRules: { ...DEFAULT_SETTLEMENT_RULES },
       },
       bills: [
         {
@@ -45,6 +51,7 @@ describe('Payment Report Export (CSV)', () => {
         },
       ],
       sales: [],
+      deposits: [],
     }
 
     const { nextState } = applyDailySale(baseState, {

@@ -1,0 +1,813 @@
+import {
+  AlertOctagon,
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  Banknote,
+  Building,
+  CheckCircle2,
+  Clock,
+  FileSpreadsheet,
+  Info,
+  Landmark,
+  Link2,
+  Plus,
+  Sparkles,
+  Trash2,
+  Wallet,
+} from 'lucide-react'
+import { useMemo, useState } from 'react'
+import {
+  CHANNEL_LABEL,
+  PAYMENT_CHANNELS,
+  buildCashFlowProjection,
+  computeCashFlowPosition,
+  evaluateCashFlowAlerts,
+  flattenReceivables,
+  summarizeByChannel,
+} from '../lib/cashflow'
+import { formatDateISO, formatRM } from '../lib/engine'
+import type { AppState, ReceivableStatus } from '../types'
+
+interface CashFlowMonitorProps {
+  state: AppState
+  onOpenDepositModal: (preselectedLineId?: string) => void
+  onQuickConfirmReceived: (lineId: string) => void
+  onDeleteDeposit: (depositId: string) => void
+  onAutoMatchDeposits: () => void
+  onExportCashFlowCsv: (filters: {
+    branch: string
+    channel: string
+    dateRangeDays: number
+  }) => void
+  autoMatchMessage?: string
+}
+
+const STATUS_STYLE: Record<ReceivableStatus, { label: string; cls: string }> = {
+  received: {
+    label: 'Telah Diterima',
+    cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300',
+  },
+  expected: {
+    label: 'Dijangka Diterima',
+    cls: 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300',
+  },
+  overdue: {
+    label: 'Lewat',
+    cls: 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300',
+  },
+  needs_review: {
+    label: 'Perlu Disemak',
+    cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+  },
+}
+
+export function CashFlowMonitor({
+  state,
+  onOpenDepositModal,
+  onQuickConfirmReceived,
+  onDeleteDeposit,
+  onAutoMatchDeposits,
+  onExportCashFlowCsv,
+  autoMatchMessage,
+}: CashFlowMonitorProps) {
+  const [branchFilter, setBranchFilter] = useState<string>('all')
+  const [channelFilter, setChannelFilter] = useState<string>('all')
+  const [dateRangeDays, setDateRangeDays] = useState<number>(30)
+  const [summaryMode, setSummaryMode] = useState<'daily' | 'weekly'>('daily')
+  const [projectionDays, setProjectionDays] = useState<7 | 14>(14)
+
+  const today = useMemo(() => new Date(), [])
+
+  const cutoffDateISO = useMemo(() => {
+    if (dateRangeDays <= 0) return '1970-01-01'
+    const d = new Date(today)
+    d.setDate(d.getDate() - dateRangeDays)
+    return formatDateISO(d)
+  }, [today, dateRangeDays])
+
+  const position = useMemo(
+    () => computeCashFlowPosition(state, { branch: branchFilter, today }),
+    [state, branchFilter, today],
+  )
+
+  const alerts = useMemo(
+    () => evaluateCashFlowAlerts(state, today, branchFilter),
+    [state, today, branchFilter],
+  )
+
+  const projection = useMemo(
+    () => buildCashFlowProjection(state, projectionDays, today, branchFilter),
+    [state, projectionDays, today, branchFilter],
+  )
+
+  const allReceivables = useMemo(
+    () => flattenReceivables(state.sales, state.settings.settlementRules, today),
+    [state.sales, state.settings.settlementRules, today],
+  )
+
+  const filteredReceivables = useMemo(() => {
+    return allReceivables.filter((r) => {
+      if (branchFilter !== 'all' && r.branch !== branchFilter) return false
+      if (channelFilter !== 'all' && r.line.channel !== channelFilter) return false
+      if (r.saleDate < cutoffDateISO) return false
+      return true
+    })
+  }, [allReceivables, branchFilter, channelFilter, cutoffDateISO])
+
+  const channelSummary = useMemo(
+    () => summarizeByChannel(filteredReceivables),
+    [filteredReceivables],
+  )
+
+  const filteredDeposits = useMemo(() => {
+    return state.deposits.filter((d) => {
+      if (branchFilter !== 'all' && d.branch !== branchFilter) return false
+      if (channelFilter !== 'all' && d.channel !== channelFilter) return false
+      if (d.date < cutoffDateISO) return false
+      return true
+    })
+  }, [state.deposits, branchFilter, channelFilter, cutoffDateISO])
+
+  // Daily or Weekly grouping by date/week
+  const periodSummary = useMemo(() => {
+    const groups = new Map<
+      string,
+      { label: string; gross: number; fees: number; refunds: number; net: number; received: number; pending: number }
+    >()
+    for (const r of filteredReceivables) {
+      let key = r.saleDate
+      if (summaryMode === 'weekly') {
+        const d = new Date(r.saleDate)
+        const day = d.getDay()
+        const diffToMon = (day === 0 ? -6 : 1) - day
+        d.setDate(d.getDate() + diffToMon)
+        key = `Minggu ${formatDateISO(d)}`
+      }
+      const cur = groups.get(key) ?? {
+        label: key,
+        gross: 0,
+        fees: 0,
+        refunds: 0,
+        net: 0,
+        received: 0,
+        pending: 0,
+      }
+      cur.gross += r.line.grossAmount
+      cur.fees += r.line.feeAmount
+      cur.refunds += r.line.refundAmount
+      cur.net += r.line.netExpectedAmount
+      if (r.effectiveStatus === 'received' || r.line.status === 'needs_review') {
+        cur.received += r.line.receivedAmount
+      } else {
+        cur.pending += r.line.netExpectedAmount
+      }
+      groups.set(key, cur)
+    }
+    return Array.from(groups.values()).sort((a, b) => b.label.localeCompare(a.label))
+  }, [filteredReceivables, summaryMode])
+
+  const unmatchedDepositsCount = state.deposits.filter((d) => d.status === 'unmatched').length
+
+  return (
+    <div className="space-y-6">
+      {/* Header & Filters */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            Pemantauan Cash Flow Restoran
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+            Kedudukan tunai sebenar, wang dalam transit, peruntukan komitmen &amp; padanan deposit tanpa kiraan berganda.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              onExportCashFlowCsv({
+                branch: branchFilter,
+                channel: channelFilter,
+                dateRangeDays,
+              })
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            Export CSV
+          </button>
+
+          {unmatchedDepositsCount > 0 && (
+            <button
+              type="button"
+              onClick={onAutoMatchDeposits}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4" />
+              Auto-Padan ({unmatchedDepositsCount})
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onOpenDepositModal()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Rekod &amp; Padan Deposit
+          </button>
+        </div>
+      </div>
+
+      {autoMatchMessage && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-200">
+          {autoMatchMessage}
+        </div>
+      )}
+
+      {/* Filter Bar: Date, Branch, Payment Channel */}
+      <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <select
+          value={dateRangeDays}
+          onChange={(e) => setDateRangeDays(Number(e.target.value))}
+          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+        >
+          <option value={7}>7 Hari Lepas</option>
+          <option value={14}>14 Hari Lepas</option>
+          <option value={30}>30 Hari Lepas</option>
+          <option value={0}>Semua Tarikh</option>
+        </select>
+
+        <select
+          value={branchFilter}
+          onChange={(e) => setBranchFilter(e.target.value)}
+          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+        >
+          <option value="all">Semua Cawangan</option>
+          {state.settings.branches.map((b) => (
+            <option key={b} value={b}>
+              {b}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={channelFilter}
+          onChange={(e) => setChannelFilter(e.target.value)}
+          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+        >
+          <option value="all">Semua Kaedah Bayaran</option>
+          {PAYMENT_CHANNELS.map((ch) => (
+            <option key={ch} value={ch}>
+              {CHANNEL_LABEL[ch]}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Cash Flow Alerts */}
+      {alerts.length > 0 && (
+        <section className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50/60 p-4 dark:border-rose-900/60 dark:bg-rose-950/25">
+          <div className="flex items-center gap-2 text-xs font-bold tracking-wide text-rose-800 uppercase dark:text-rose-300">
+            <AlertOctagon className="h-4 w-4" />
+            Amaran Cash Flow ({alerts.length})
+          </div>
+          <div className="space-y-2">
+            {alerts.map((a) => (
+              <div
+                key={a.id}
+                className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs ${
+                  a.severity === 'critical'
+                    ? 'border-rose-200 bg-white text-rose-950 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-100'
+                    : 'border-amber-200 bg-white text-amber-950 dark:border-amber-900 dark:bg-slate-900 dark:text-amber-100'
+                }`}
+              >
+                <AlertTriangle
+                  className={`mt-0.5 h-4 w-4 shrink-0 ${
+                    a.severity === 'critical'
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-amber-600 dark:text-amber-400'
+                  }`}
+                />
+                <div>
+                  <p className="font-bold">{a.title}</p>
+                  <p className="mt-0.5 text-slate-600 dark:text-slate-400">{a.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* True Cash Position Grid */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
+            <span>Tunai Premis &amp; Bank</span>
+            <Landmark className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+            {formatRM(position.totalCashAndBank)}
+          </p>
+          <div className="mt-2 space-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="flex justify-between">
+              <span className="inline-flex items-center gap-1">
+                <Banknote className="h-3.5 w-3.5" /> Tunai di premis:
+              </span>
+              <strong className="text-slate-800 dark:text-slate-200">
+                {formatRM(position.cashOnHandBalance)}
+              </strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="inline-flex items-center gap-1">
+                <Building className="h-3.5 w-3.5" /> Baki bank:
+              </span>
+              <strong className="text-slate-800 dark:text-slate-200">
+                {formatRM(position.bankBalance)}
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        <div
+          className={`rounded-2xl border p-4 shadow-2xs ${
+            position.freeAvailableCash >= 0
+              ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/70 dark:bg-emerald-950/35'
+              : 'border-rose-200 bg-rose-50/70 dark:border-rose-900/70 dark:bg-rose-950/35'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 uppercase dark:text-emerald-300">
+            <span>Baki Bebas Digunakan</span>
+            <Wallet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-emerald-950 dark:text-emerald-100 tabular-nums">
+            {formatRM(position.freeAvailableCash)}
+          </p>
+          <p className="mt-1.5 text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
+            Tidak termasuk wang belum diterima &amp; sudah tolak peruntukan komitmen ({formatRM(position.commitmentsAllocatedUnpaid)}).
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
+            <span>Jualan Belum Diterima</span>
+            <Clock className="h-4 w-4 text-amber-500" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+            {formatRM(position.salesUnreceivedInTransit)}
+          </p>
+          <div className="mt-2 space-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="flex justify-between">
+              <span>Kad &amp; Delivery (transit):</span>
+              <strong className="text-amber-700 dark:text-amber-400">
+                {formatRM(position.salesUnreceivedInTransit)}
+              </strong>
+            </div>
+            <div className="flex justify-between">
+              <span>Tunai belum bank-in:</span>
+              <strong className="text-slate-700 dark:text-slate-300">
+                {formatRM(position.cashPendingBankIn)}
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
+            <span>Komitmen &amp; Supplier</span>
+            <CheckCircle2 className="h-4 w-4 text-slate-400" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+            {formatRM(position.commitmentsAllocatedUnpaid)}
+          </p>
+          <div className="mt-2 space-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="flex justify-between">
+              <span>Diperuntukkan (belum bayar):</span>
+              <strong className="text-emerald-700 dark:text-emerald-400">
+                {formatRM(position.commitmentsAllocatedUnpaid)}
+              </strong>
+            </div>
+            <div className="flex justify-between">
+              <span>Sudah dibayar / Perlu lagi:</span>
+              <strong className="text-slate-700 dark:text-slate-300">
+                {formatRM(position.commitmentsPaid)} / {formatRM(position.commitmentsStillNeeded)}
+              </strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Channel Summary Table */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Ringkasan Mengikut Saluran Bayaran
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Jumlah kasar, caj/komisen, bayaran balik, bersih dijangka, sudah diterima &amp; belum diterima.
+            </p>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
+                <th className="py-2.5 pr-3">Saluran</th>
+                <th className="py-2.5 px-2 text-right">Kasar</th>
+                <th className="py-2.5 px-2 text-right">Caj / Komisen</th>
+                <th className="py-2.5 px-2 text-right">Refund</th>
+                <th className="py-2.5 px-2 text-right">Bersih Dijangka</th>
+                <th className="py-2.5 px-2 text-right">Telah Diterima</th>
+                <th className="py-2.5 pl-2 text-right">Belum Diterima</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {channelSummary.map((row) => (
+                <tr key={row.channel} className="text-slate-800 dark:text-slate-200">
+                  <td className="py-2.5 pr-3 font-semibold">
+                    {row.label}{' '}
+                    <span className="font-normal text-slate-400">({row.transactionCount})</span>
+                  </td>
+                  <td className="py-2.5 px-2 text-right tabular-nums">{formatRM(row.grossAmount)}</td>
+                  <td className="py-2.5 px-2 text-right text-amber-700 dark:text-amber-400 tabular-nums">
+                    -{formatRM(row.feeAmount)}
+                  </td>
+                  <td className="py-2.5 px-2 text-right text-rose-700 dark:text-rose-400 tabular-nums">
+                    -{formatRM(row.refundAmount)}
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-bold tabular-nums">
+                    {formatRM(row.netExpectedAmount)}
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    {formatRM(row.receivedAmount)}
+                  </td>
+                  <td className="py-2.5 pl-2 text-right font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
+                    {formatRM(row.pendingAmount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Daily / Weekly Summary */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            Ringkasan {summaryMode === 'daily' ? 'Harian' : 'Mingguan'}
+          </h3>
+          <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => setSummaryMode('daily')}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+                summaryMode === 'daily'
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              Harian
+            </button>
+            <button
+              type="button"
+              onClick={() => setSummaryMode('weekly')}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+                summaryMode === 'weekly'
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              Mingguan
+            </button>
+          </div>
+        </div>
+
+        {periodSummary.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Tiada rekod jualan bagi penapis yang dipilih.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[540px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
+                  <th className="py-2 pr-3">Tempoh</th>
+                  <th className="py-2 px-2 text-right">Kasar</th>
+                  <th className="py-2 px-2 text-right">Caj + Refund</th>
+                  <th className="py-2 px-2 text-right">Bersih</th>
+                  <th className="py-2 px-2 text-right">Diterima</th>
+                  <th className="py-2 pl-2 text-right">Belum Masuk</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {periodSummary.map((row) => (
+                  <tr key={row.label} className="text-slate-800 dark:text-slate-200">
+                    <td className="py-2 pr-3 font-semibold tabular-nums">{row.label}</td>
+                    <td className="py-2 px-2 text-right tabular-nums">{formatRM(row.gross)}</td>
+                    <td className="py-2 px-2 text-right text-amber-700 dark:text-amber-400 tabular-nums">
+                      -{formatRM(row.fees + row.refunds)}
+                    </td>
+                    <td className="py-2 px-2 text-right font-bold tabular-nums">{formatRM(row.net)}</td>
+                    <td className="py-2 px-2 text-right text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      {formatRM(row.received)}
+                    </td>
+                    <td className="py-2 pl-2 text-right text-amber-700 dark:text-amber-300 tabular-nums">
+                      {formatRM(row.pending)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Incoming Receivables Tracking */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Jejak Wang Masuk &amp; Status Penyelesaian ({filteredReceivables.length})
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Tarikh penerimaan dikira automatik mengikut kaedah bayaran dan hari bekerja.
+            </p>
+          </div>
+        </div>
+
+        {filteredReceivables.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Tiada transaksi bagi penapis ini.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {filteredReceivables.map((item) => {
+              const st = STATUS_STYLE[item.effectiveStatus]
+              const isPending =
+                item.effectiveStatus === 'expected' || item.effectiveStatus === 'overdue'
+              return (
+                <div
+                  key={item.line.id}
+                  className="flex flex-col gap-2.5 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                        {CHANNEL_LABEL[item.line.channel]}
+                      </span>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.cls}`}>
+                        {st.label}
+                      </span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {item.branch} &middot; Jualan {item.saleDate}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                      Kasar {formatRM(item.line.grossAmount)}
+                      {item.line.feeAmount > 0 ? ` · Caj -${formatRM(item.line.feeAmount)}` : ''}
+                      {item.line.refundAmount > 0 ? ` · Refund -${formatRM(item.line.refundAmount)}` : ''}
+                      {' · '}
+                      <strong>Dijangka masuk: {item.line.expectedSettlementDate}</strong>
+                    </p>
+                    {item.line.reviewNote && (
+                      <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                        {item.line.reviewNote}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <div className="text-right tabular-nums">
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        {formatRM(item.line.netExpectedAmount)}
+                      </p>
+                      {item.line.status === 'received' && item.line.receivedDate && (
+                        <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                          Masuk {item.line.receivedDate}
+                        </p>
+                      )}
+                    </div>
+                    {isPending && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onQuickConfirmReceived(item.line.id)}
+                          className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                          title="Sahkan diterima tepat seperti jumlah dijangka"
+                        >
+                          Sahkan
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenDepositModal(item.line.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <Link2 className="h-3.5 w-3.5" />
+                          Padan
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Deposit Reconciliation Ledger */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Rekod Deposit &amp; Padanan Bank ({filteredDeposits.length})
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Deposit sebenar yang dipadankan dengan transaksi jualan (termasuk perbezaan caj/refund).
+            </p>
+          </div>
+        </div>
+
+        {filteredDeposits.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Belum ada rekod deposit bank. Klik &ldquo;Rekod &amp; Padan Deposit&rdquo; apabila wang masuk ke akaun bank.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {filteredDeposits.map((dep) => (
+              <div
+                key={dep.id}
+                className="flex flex-col gap-2 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {dep.date} &middot; {CHANNEL_LABEL[dep.channel]}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        dep.status === 'matched'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                          : dep.status === 'variance'
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {dep.status === 'matched'
+                        ? 'Sepadan'
+                        : dep.status === 'variance'
+                          ? `Beza ${formatRM(dep.varianceAmount)}`
+                          : 'Belum Dipadankan'}
+                    </span>
+                    {dep.referenceNo && (
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        Ruj: {dep.referenceNo}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    {dep.branch} &middot; Dipadankan dengan {dep.matchedPaymentLineIds.length} transaksi
+                    {dep.note ? ` · ${dep.note}` : ''}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    +{formatRM(dep.amountReceived)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteDeposit(dep.id)}
+                    className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-rose-900 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 cursor-pointer"
+                    title="Padam rekod deposit & kembalikan status transaksi"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Cash Flow Projection (7 / 14 days) */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Unjuran Baki Tunai ({projectionDays} Hari Akan Datang)
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Berdasarkan wang masuk dijangka (Kad &amp; Delivery) dan komitmen bil belum dibayar.
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => setProjectionDays(7)}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+                projectionDays === 7
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              7 Hari
+            </button>
+            <button
+              type="button"
+              onClick={() => setProjectionDays(14)}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+                projectionDays === 14
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              14 Hari
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
+                <th className="py-2 pr-3">Tarikh</th>
+                <th className="py-2 px-2 text-right">Wang Masuk</th>
+                <th className="py-2 px-2 text-right">Komitmen Keluar</th>
+                <th className="py-2 px-2 text-right">Unjuran Tunai + Bank</th>
+                <th className="py-2 pl-2 text-right">Unjuran Baki Bebas</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {projection.map((p) => {
+                const isLow = p.projectedTotalCash < 0 || p.projectedFreeCash < 0
+                return (
+                  <tr
+                    key={p.date}
+                    className={
+                      isLow
+                        ? 'bg-rose-50/70 text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
+                        : 'text-slate-800 dark:text-slate-200'
+                    }
+                  >
+                    <td className="py-2 pr-3 font-semibold tabular-nums">
+                      {p.date}
+                      {(p.inflowNotes.length > 0 || p.outflowNotes.length > 0) && (
+                        <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                          {[...p.inflowNotes, ...p.outflowNotes].join(' · ')}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-2 px-2 text-right text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      {p.expectedInflow > 0 ? (
+                        <span className="inline-flex items-center gap-0.5 font-semibold">
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                          {formatRM(p.expectedInflow)}
+                        </span>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
+                    <td className="py-2 px-2 text-right text-rose-700 dark:text-rose-400 tabular-nums">
+                      {p.scheduledOutflow > 0 ? (
+                        <span className="inline-flex items-center gap-0.5 font-semibold">
+                          <ArrowDownRight className="h-3.5 w-3.5" />
+                          {formatRM(p.scheduledOutflow)}
+                        </span>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
+                    <td className="py-2 px-2 text-right font-bold tabular-nums">
+                      {formatRM(p.projectedTotalCash)}
+                    </td>
+                    <td className="py-2 pl-2 text-right font-bold tabular-nums">
+                      {formatRM(p.projectedFreeCash)}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Honest API Integration Readiness Note */}
+      <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-100/70 p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+        <div>
+          <p className="font-semibold text-slate-800 dark:text-slate-200">
+            Mod Kemas Kini &amp; Padanan Manual Aktif (Sedia Untuk Integrasi API)
+          </p>
+          <p className="mt-1">
+            Aplikasi ini tidak mengandaikan sambungan POS, bank, DuitNow, terminal kad, atau aplikasi penghantaran sudah aktif. Untuk automasi penuh pada masa depan, integrasi memerlukan akses API / webhook daripada penyedia POS (cth. StoreHub/Qashier), bank (Open Banking / penyata CSV), merchant acquirer kad, serta GrabFood/Foodpanda Partner API. Buat masa ini, semua rekod jualan, semakan tarikh terimaan, dan padanan deposit boleh dilakukan secara manual atau melalui butang <strong>Auto-Padan</strong>.
+          </p>
+        </div>
+      </section>
+    </div>
+  )
+}

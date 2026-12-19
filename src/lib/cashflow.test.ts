@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest'
+import type { AppState } from '../types'
+import {
+  DEFAULT_SETTLEMENT_RULES,
+  autoMatchUnmatchedDeposits,
+  computeCashFlowPosition,
+  computeExpectedSettlementDate,
+  evaluateCashFlowAlerts,
+  recordAndMatchDeposit,
+} from './cashflow'
+import { applyDailySale } from './engine'
+
+function makeState(): AppState {
+  return {
+    monthKey: '2026-12',
+    settings: {
+      businessName: 'Test Bistro',
+      billAllocationPercent: 50,
+      dueSoonDays: 5,
+      branches: ['Main Outlet', 'Subang'],
+      defaultBranch: 'Main Outlet',
+      openingCashOnHand: 200,
+      openingBankBalance: 1000,
+      settlementRules: { ...DEFAULT_SETTLEMENT_RULES },
+    },
+    bills: [
+      {
+        id: 'bill_rent',
+        name: 'Shop Rent',
+        category: 'rent',
+        branch: 'Main Outlet',
+        targetAmount: 1000,
+        allocatedAmount: 0,
+        dueDay: 20,
+        priority: 'urgent',
+        paid: false,
+        createdAt: '2026-12-01T00:00:00.000Z',
+      },
+    ],
+    sales: [],
+    deposits: [],
+  }
+}
+
+describe('Cash Flow Monitoring Engine', () => {
+  it('calculates settlement dates by payment channel and business days', () => {
+    // 2026-12-18 is Friday
+    expect(computeExpectedSettlementDate('2026-12-18', DEFAULT_SETTLEMENT_RULES.duitnow_qr)).toBe(
+      '2026-12-18',
+    )
+    // Cash: next calendar day -> Saturday 2026-12-19
+    expect(computeExpectedSettlementDate('2026-12-18', DEFAULT_SETTLEMENT_RULES.cash)).toBe(
+      '2026-12-19',
+    )
+    // Card & Delivery: 2 business days -> skips Sat/Sun -> Tuesday 2026-12-22
+    expect(computeExpectedSettlementDate('2026-12-18', DEFAULT_SETTLEMENT_RULES.card)).toBe(
+      '2026-12-22',
+    )
+    expect(computeExpectedSettlementDate('2026-12-18', DEFAULT_SETTLEMENT_RULES.delivery_app)).toBe(
+      '2026-12-22',
+    )
+  })
+
+  it('excludes unreceived in-transit sales and earmarked allocations from free available cash without double-counting', () => {
+    const base = makeState()
+    // Log sale on Friday 2026-12-18:
+    // DuitNow QR RM 400 (instant -> bank)
+    // Cash RM 200 (on hand at premise)
+    // Card RM 400 gross - RM 10 fee = RM 390 net (in transit, NOT available yet!)
+    // Total net = RM 990 -> 50% auto-split = RM 495 allocated to Rent bill (unpaid)
+    const { nextState } = applyDailySale(base, {
+      amount: 0,
+      date: '2026-12-18',
+      branch: 'Main Outlet',
+      paymentInputs: [
+        { channel: 'duitnow_qr', grossAmount: 400, feeAmount: 0, refundAmount: 0 },
+        { channel: 'cash', grossAmount: 200, feeAmount: 0, refundAmount: 0 },
+        { channel: 'card', grossAmount: 400, feeAmount: 10, refundAmount: 0 },
+      ],
+    })
+
+    const pos = computeCashFlowPosition(nextState, { today: new Date(2026, 11, 19) })
+
+    // Cash on hand = 200 opening + 200 cash sale = 400
+    expect(pos.cashOnHandBalance).toBe(400)
+    // Bank = 1000 opening + 400 DuitNow QR = 1400 (Card RM 390 NOT in bank yet!)
+    expect(pos.bankBalance).toBe(1400)
+    expect(pos.salesUnreceivedInTransit).toBe(390)
+    // Allocated unpaid = 495
+    expect(pos.commitmentsAllocatedUnpaid).toBe(495)
+    // Free available cash = (400 + 1400) - 495 = 1305 (excludes RM 390 in-transit AND deducts RM 495 allocated!)
+    expect(pos.freeAvailableCash).toBe(1305)
+
+    // Now mark the RM 1,000 Rent bill as PAID:
+    // Bank drops by RM 1,000 (1400 -> 400), allocatedUnpaid drops to 0 (no double-deduction!)
+    const paidState: AppState = {
+      ...nextState,
+      bills: nextState.bills.map((b) => ({ ...b, paid: true, paidAt: '2026-12-19T09:00:00Z' })),
+    }
+    const posAfterPaid = computeCashFlowPosition(paidState, { today: new Date(2026, 11, 19) })
+    expect(posAfterPaid.bankBalance).toBe(400)
+    expect(posAfterPaid.commitmentsPaid).toBe(1000)
+    expect(posAfterPaid.commitmentsAllocatedUnpaid).toBe(0)
+    expect(posAfterPaid.freeAvailableCash).toBe(800) // 400 cash + 400 bank - 0 allocated
+  })
+
+  it('prevents duplicate deposits, flags variance mismatches, and supports auto-matching', () => {
+    const base = makeState()
+    const { nextState: withSale } = applyDailySale(base, {
+      amount: 0,
+      date: '2026-12-15',
+      branch: 'Main Outlet',
+      paymentInputs: [
+        { channel: 'delivery_app', grossAmount: 500, feeAmount: 100, refundAmount: 0 }, // net 400, due 2026-12-17
+      ],
+    })
+
+    const lineId = withSale.sales[0].paymentLines![0].id
+
+    // Match with a RM 15 shortfall (actual received RM 385 instead of RM 400)
+    const matched = recordAndMatchDeposit(withSale, {
+      date: '2026-12-17',
+      channel: 'delivery_app',
+      branch: 'Main Outlet',
+      amountReceived: 385,
+      referenceNo: 'GF-001',
+      matchedPaymentLineIds: [lineId],
+    })
+
+    expect(matched.error).toBeUndefined()
+    expect(matched.deposit.status).toBe('variance')
+    expect(matched.deposit.varianceAmount).toBe(-15)
+    expect(matched.nextState.sales[0].paymentLines![0].status).toBe('needs_review')
+
+    // Duplicate reference number must be rejected
+    const dup = recordAndMatchDeposit(matched.nextState, {
+      date: '2026-12-17',
+      channel: 'delivery_app',
+      branch: 'Main Outlet',
+      amountReceived: 385,
+      referenceNo: 'GF-001',
+      matchedPaymentLineIds: [],
+    })
+    expect(dup.error).toContain('sudah wujud')
+
+    // Alerts should include variance_mismatch
+    const alerts = evaluateCashFlowAlerts(matched.nextState, new Date(2026, 11, 18))
+    expect(alerts.some((a) => a.type === 'variance_mismatch')).toBe(true)
+
+    // Test auto-match on a fresh unmatched deposit
+    const { nextState: withCardSale } = applyDailySale(base, {
+      amount: 0,
+      date: '2026-12-15',
+      branch: 'Main Outlet',
+      paymentInputs: [{ channel: 'card', grossAmount: 300, feeAmount: 4.5, refundAmount: 0 }], // net 295.50
+    })
+    const { nextState: withUnmatched } = recordAndMatchDeposit(withCardSale, {
+      date: '2026-12-17',
+      channel: 'card',
+      branch: 'Main Outlet',
+      amountReceived: 295.5,
+      referenceNo: 'CARD-AUTO-1',
+      matchedPaymentLineIds: [],
+    })
+    expect(withUnmatched.deposits[0].status).toBe('unmatched')
+
+    const autoRes = autoMatchUnmatchedDeposits(withUnmatched)
+    expect(autoRes.matchedCount).toBe(1)
+    expect(autoRes.nextState.deposits[0].status).toBe('matched')
+  })
+})

@@ -1,4 +1,5 @@
 import {
+  Activity,
   AlertTriangle,
   ArrowUpRight,
   Bell,
@@ -11,6 +12,7 @@ import {
   Edit3,
   FileSpreadsheet,
   FileText,
+  Landmark,
   LayoutDashboard,
   Monitor,
   Moon,
@@ -30,15 +32,27 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BillModal } from './components/BillModal'
+import { CashFlowMonitor } from './components/CashFlowMonitor'
+import { DepositModal } from './components/DepositModal'
 import { HealthyAllocationAdvisor } from './components/HealthyAllocationAdvisor'
 import { LogSaleModal } from './components/LogSaleModal'
 import { PostSaleSummaryModal } from './components/PostSaleSummaryModal'
 import { ReminderBanner } from './components/ReminderBanner'
 import {
+  CHANNEL_LABEL,
+  PAYMENT_CHANNELS,
+  autoMatchUnmatchedDeposits,
+  evaluateCashFlowAlerts,
+  flattenReceivables,
+  recordAndMatchDeposit,
+  removeDeposit,
+} from './lib/cashflow'
+import {
   PRIORITY_LABEL,
   applyDailySale,
   computeDashboardMetrics,
   evaluateReminders,
+  formatDateISO,
   formatRM,
   formatShortDate,
   generateId,
@@ -47,7 +61,11 @@ import {
   sortBillsForSplit,
   undoDailySale,
 } from './lib/engine'
-import { downloadPaymentReportCsv, downloadPaymentReportPdf } from './lib/export'
+import {
+  downloadCashFlowReportCsv,
+  downloadPaymentReportCsv,
+  downloadPaymentReportPdf,
+} from './lib/export'
 import { createDemoState, createEmptyState, loadAppState, saveAppState } from './lib/storage'
 import {
   fetchCloudState,
@@ -62,9 +80,9 @@ import {
   saveThemePreference,
   type ThemePreference,
 } from './lib/theme'
-import type { AppState, Bill, BillCategory, BillPriority, SaleLog } from './types'
+import type { AppState, Bill, BillCategory, BillPriority, PaymentChannel, SaleLog } from './types'
 
-type NavTab = 'dashboard' | 'bills' | 'sales' | 'settings'
+type NavTab = 'dashboard' | 'cashflow' | 'bills' | 'sales' | 'settings'
 type BillFilter = 'all' | 'unpaid' | 'ready' | 'paid'
 
 const PRIORITY_BADGE: Record<BillPriority, string> = {
@@ -102,6 +120,10 @@ export default function App() {
   const [logSaleOpen, setLogSaleOpen] = useState(false)
   const [recentSale, setRecentSale] = useState<SaleLog | null>(null)
   const [exportingPdf, setExportingPdf] = useState(false)
+  const [depositModalOpen, setDepositModalOpen] = useState(false)
+  const [preselectedLineId, setPreselectedLineId] = useState<string | undefined>(undefined)
+  const [autoMatchMessage, setAutoMatchMessage] = useState<string>('')
+  const [newBranchName, setNewBranchName] = useState<string>('')
 
   const hasLoadedCloudRef = useRef(false)
   const skipNextPushRef = useRef(false)
@@ -196,6 +218,17 @@ export default function App() {
   const reminders = useMemo(
     () => evaluateReminders(state.bills, state.monthKey, today, state.settings.dueSoonDays),
     [state.bills, state.monthKey, today, state.settings.dueSoonDays],
+  )
+  const cashFlowAlerts = useMemo(
+    () => evaluateCashFlowAlerts(state, today),
+    [state, today],
+  )
+  const pendingReceivables = useMemo(
+    () =>
+      flattenReceivables(state.sales, state.settings.settlementRules, today).filter(
+        (r) => !r.line.depositId && r.line.status !== 'received',
+      ),
+    [state.sales, state.settings.settlementRules, today],
   )
 
   const sortedBills = useMemo(() => {
@@ -302,13 +335,80 @@ export default function App() {
   const handleLogSale = (input: {
     amount: number
     date: string
+    branch: string
     note?: string
     allocationPercent: number
+    paymentInputs: Array<{
+      channel: PaymentChannel
+      grossAmount: number
+      feeAmount: number
+      refundAmount: number
+    }>
   }) => {
     const { nextState, sale } = applyDailySale(state, input)
     setState(nextState)
     setLogSaleOpen(false)
     setRecentSale(sale)
+  }
+
+  const handleRecordDeposit = (input: {
+    date: string
+    channel: PaymentChannel
+    branch: string
+    amountReceived: number
+    referenceNo?: string
+    matchedPaymentLineIds: string[]
+    note?: string
+  }): string | undefined => {
+    const res = recordAndMatchDeposit(state, input)
+    if (res.error) return res.error
+    setState(res.nextState)
+    setDepositModalOpen(false)
+    setPreselectedLineId(undefined)
+    return undefined
+  }
+
+  const handleQuickConfirmReceived = (lineId: string) => {
+    const target = pendingReceivables.find((r) => r.line.id === lineId)
+    if (!target) return
+    const res = recordAndMatchDeposit(state, {
+      date: formatDateISO(),
+      channel: target.line.channel,
+      branch: target.branch,
+      amountReceived: target.line.netExpectedAmount,
+      matchedPaymentLineIds: [lineId],
+      note: 'Disahkan diterima tepat',
+    })
+    if (!res.error) {
+      setState(res.nextState)
+    }
+  }
+
+  const handleDeleteDeposit = (depositId: string) => {
+    setState((prev) => removeDeposit(prev, depositId))
+  }
+
+  const handleAutoMatchDeposits = () => {
+    const { nextState, matchedCount } = autoMatchUnmatchedDeposits(state)
+    setState(nextState)
+    setAutoMatchMessage(
+      matchedCount > 0
+        ? `Berjaya auto-padankan ${matchedCount} rekod deposit dengan jualan dijangka.`
+        : 'Tiada padanan automatik ditemui (jumlah atau saluran tidak sepadan tepat). Gunakan padanan manual.',
+    )
+  }
+
+  const handleAddBranch = () => {
+    const clean = newBranchName.trim()
+    if (!clean || state.settings.branches.includes(clean)) return
+    setState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        branches: [...prev.settings.branches, clean],
+      },
+    }))
+    setNewBranchName('')
   }
 
   const handleUndoSale = (saleId: string) => {
@@ -327,6 +427,7 @@ export default function App() {
         paidAt: undefined,
       })),
       sales: [],
+      deposits: [],
     }))
   }
 
@@ -464,10 +565,11 @@ export default function App() {
         <div className="mx-auto hidden max-w-6xl border-t border-slate-100 px-4 dark:border-slate-800 sm:flex sm:px-6">
           {(
             [
-              { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-              { id: 'bills', label: `Monthly Bills (${state.bills.length})`, icon: Receipt },
-              { id: 'sales', label: `Daily Sales (${state.sales.length})`, icon: TrendingUp },
-              { id: 'settings', label: 'Split Rules & Settings', icon: Settings },
+              { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: 0 },
+              { id: 'cashflow', label: 'Cash Flow', icon: Activity, badge: cashFlowAlerts.length },
+              { id: 'bills', label: `Monthly Bills (${state.bills.length})`, icon: Receipt, badge: 0 },
+              { id: 'sales', label: `Daily Sales (${state.sales.length})`, icon: TrendingUp, badge: 0 },
+              { id: 'settings', label: 'Settings', icon: Settings, badge: 0 },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon
@@ -485,6 +587,11 @@ export default function App() {
               >
                 <Icon className="h-4 w-4" />
                 {tab.label}
+                {tab.badge > 0 && (
+                  <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 tabular-nums">
+                    {tab.badge}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -761,6 +868,22 @@ export default function App() {
               )}
             </section>
           </div>
+        )}
+
+        {/* CASH FLOW TAB */}
+        {activeTab === 'cashflow' && (
+          <CashFlowMonitor
+            state={state}
+            onOpenDepositModal={(lineId) => {
+              setPreselectedLineId(lineId)
+              setDepositModalOpen(true)
+            }}
+            onQuickConfirmReceived={handleQuickConfirmReceived}
+            onDeleteDeposit={handleDeleteDeposit}
+            onAutoMatchDeposits={handleAutoMatchDeposits}
+            onExportCashFlowCsv={(filters) => downloadCashFlowReportCsv(state, filters)}
+            autoMatchMessage={autoMatchMessage}
+          />
         )}
 
         {/* MONTHLY BILLS TAB */}
@@ -1051,6 +1174,19 @@ export default function App() {
                       </div>
                     </div>
 
+                    {sale.paymentLines && sale.paymentLines.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {sale.paymentLines.map((pl) => (
+                          <span
+                            key={pl.id}
+                            className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300 tabular-nums"
+                          >
+                            {CHANNEL_LABEL[pl.channel]}: {formatRM(pl.netExpectedAmount)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
                     {sale.allocations.length > 0 && (
                       <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                         {sale.allocations.map((a) => (
@@ -1228,6 +1364,181 @@ export default function App() {
               </div>
             </div>
 
+            {/* Cash Flow Balances, Branches & Settlement Rules */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center gap-2">
+                <Landmark className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  Tetapan Cash Flow, Cawangan &amp; Tempoh Penyelesaian
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Baki Awal Tunai di Premis (RM)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={state.settings.openingCashOnHand}
+                    onChange={(e) =>
+                      setState((prev) => ({
+                        ...prev,
+                        settings: {
+                          ...prev.settings,
+                          openingCashOnHand: Number(e.target.value) || 0,
+                        },
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Baki Awal Akaun Bank (RM)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={state.settings.openingBankBalance}
+                    onChange={(e) =>
+                      setState((prev) => ({
+                        ...prev,
+                        settings: {
+                          ...prev.settings,
+                          openingBankBalance: Number(e.target.value) || 0,
+                        },
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+
+              {/* Branches */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Senarai Cawangan
+                </label>
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {state.settings.branches.map((b) => (
+                    <span
+                      key={b}
+                      className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      {b}
+                    </span>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newBranchName}
+                    onChange={(e) => setNewBranchName(e.target.value)}
+                    placeholder="Tambah cawangan baru (cth. Bangi Outlet)"
+                    className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddBranch}
+                    className="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 cursor-pointer"
+                  >
+                    Tambah
+                  </button>
+                </div>
+              </div>
+
+              {/* Editable Settlement Rules */}
+              <div className="space-y-2">
+                <p className="text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                  Aturan Tempoh Penerimaan &amp; Caj Lalai
+                </p>
+                {PAYMENT_CHANNELS.map((ch) => {
+                  const rule = state.settings.settlementRules[ch]
+                  return (
+                    <div
+                      key={ch}
+                      className="grid grid-cols-1 items-center gap-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800 sm:grid-cols-4"
+                    >
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        {CHANNEL_LABEL[ch]}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] text-slate-500">T+</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max="14"
+                          value={rule.days}
+                          onChange={(e) =>
+                            setState((prev) => ({
+                              ...prev,
+                              settings: {
+                                ...prev.settings,
+                                settlementRules: {
+                                  ...prev.settings.settlementRules,
+                                  [ch]: { ...rule, days: Math.max(0, Number(e.target.value) || 0) },
+                                },
+                              },
+                            }))
+                          }
+                          className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                        <span className="text-[11px] text-slate-500">hari</span>
+                      </div>
+                      <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={rule.useBusinessDays}
+                          onChange={(e) =>
+                            setState((prev) => ({
+                              ...prev,
+                              settings: {
+                                ...prev.settings,
+                                settlementRules: {
+                                  ...prev.settings.settlementRules,
+                                  [ch]: { ...rule, useBusinessDays: e.target.checked },
+                                },
+                              },
+                            }))
+                          }
+                          className="accent-emerald-600"
+                        />
+                        Hari bekerja
+                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] text-slate-500">Caj %</span>
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          max="50"
+                          value={rule.defaultFeePercent}
+                          onChange={(e) =>
+                            setState((prev) => ({
+                              ...prev,
+                              settings: {
+                                ...prev.settings,
+                                settlementRules: {
+                                  ...prev.settings.settlementRules,
+                                  [ch]: {
+                                    ...rule,
+                                    defaultFeePercent: Math.max(0, Number(e.target.value) || 0),
+                                  },
+                                },
+                              },
+                            }))
+                          }
+                          className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
             {/* Healthy Category Allocation Guide */}
             <HealthyAllocationAdvisor
               bills={state.bills}
@@ -1365,6 +1676,7 @@ export default function App() {
         {(
           [
             { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+            { id: 'cashflow', label: 'Cash Flow', icon: Activity },
             { id: 'bills', label: 'Bills', icon: Receipt },
             { id: 'sales', label: 'Sales', icon: TrendingUp },
             { id: 'settings', label: 'Settings', icon: Settings },
@@ -1405,9 +1717,26 @@ export default function App() {
       {logSaleOpen && (
         <LogSaleModal
           bills={state.bills}
+          branches={state.settings.branches}
+          defaultBranch={state.settings.defaultBranch}
           defaultAllocationPercent={state.settings.billAllocationPercent}
+          settlementRules={state.settings.settlementRules}
           onClose={() => setLogSaleOpen(false)}
           onSubmit={handleLogSale}
+        />
+      )}
+
+      {depositModalOpen && (
+        <DepositModal
+          branches={state.settings.branches}
+          defaultBranch={state.settings.defaultBranch}
+          pendingReceivables={pendingReceivables}
+          preselectedLineId={preselectedLineId}
+          onClose={() => {
+            setDepositModalOpen(false)
+            setPreselectedLineId(undefined)
+          }}
+          onSubmit={handleRecordDeposit}
         />
       )}
 

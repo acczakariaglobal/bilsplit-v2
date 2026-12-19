@@ -1,7 +1,14 @@
 import type { AppState, Bill, BillCategory } from '../types'
 import {
+  CHANNEL_LABEL,
+  computeCashFlowPosition,
+  flattenReceivables,
+  summarizeByChannel,
+} from './cashflow'
+import {
   PRIORITY_LABEL,
   computeDashboardMetrics,
+  formatDateISO,
   formatRM,
   formatShortDate,
   getEffectiveDueDate,
@@ -183,6 +190,171 @@ export function downloadPaymentReportCsv(state: AppState): void {
   const link = document.createElement('a')
   link.href = url
   link.download = `bilsplit-payment-report-${state.monthKey}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+export function buildCashFlowReportCsv(
+  state: AppState,
+  filters?: { branch?: string; channel?: string; dateRangeDays?: number },
+  today: Date = new Date(),
+): string {
+  const branch = filters?.branch ?? 'all'
+  const channel = filters?.channel ?? 'all'
+  const dateRangeDays = filters?.dateRangeDays ?? 0
+
+  let cutoff = '1970-01-01'
+  if (dateRangeDays > 0) {
+    const d = new Date(today)
+    d.setDate(d.getDate() - dateRangeDays)
+    cutoff = formatDateISO(d)
+  }
+
+  const pos = computeCashFlowPosition(state, { branch, today })
+  const receivables = flattenReceivables(state.sales, state.settings.settlementRules, today).filter(
+    (r) => {
+      if (branch !== 'all' && r.branch !== branch) return false
+      if (channel !== 'all' && r.line.channel !== channel) return false
+      if (r.saleDate < cutoff) return false
+      return true
+    },
+  )
+  const summary = summarizeByChannel(receivables)
+  const deposits = state.deposits.filter((d) => {
+    if (branch !== 'all' && d.branch !== branch) return false
+    if (channel !== 'all' && d.channel !== channel) return false
+    if (d.date < cutoff) return false
+    return true
+  })
+
+  const lines: string[] = []
+  lines.push(toCsvRow(['BILSPLIT V2 — LAPORAN PEMANTAUAN CASH FLOW']))
+  lines.push(toCsvRow(['Restoran', state.settings.businessName]))
+  lines.push(toCsvRow(['Cawangan', branch === 'all' ? 'Semua Cawangan' : branch]))
+  lines.push(toCsvRow(['Dijana Pada', today.toLocaleString('en-MY')]))
+  lines.push('')
+
+  lines.push(toCsvRow(['KEDUDUKAN TUNAI SEBENAR']))
+  lines.push(toCsvRow(['Metrik', 'Jumlah (RM)']))
+  lines.push(toCsvRow(['Baki Tunai di Premis', pos.cashOnHandBalance.toFixed(2)]))
+  lines.push(toCsvRow(['Baki Bank Semasa', pos.bankBalance.toFixed(2)]))
+  lines.push(toCsvRow(['Jumlah Tunai & Bank', pos.totalCashAndBank.toFixed(2)]))
+  lines.push(toCsvRow(['Jualan Sudah Masuk Bank', pos.salesReceivedToBank.toFixed(2)]))
+  lines.push(toCsvRow(['Tunai Belum Bank-In', pos.cashPendingBankIn.toFixed(2)]))
+  lines.push(toCsvRow(['Jualan Dalam Transit (Kad & Delivery)', pos.salesUnreceivedInTransit.toFixed(2)]))
+  lines.push(toCsvRow(['Komitmen Sudah Dibayar', pos.commitmentsPaid.toFixed(2)]))
+  lines.push(toCsvRow(['Komitmen Diperuntukkan Belum Dibayar', pos.commitmentsAllocatedUnpaid.toFixed(2)]))
+  lines.push(toCsvRow(['Komitmen Masih Perlu Diperuntukkan', pos.commitmentsStillNeeded.toFixed(2)]))
+  lines.push(toCsvRow(['Baki Bebas Digunakan', pos.freeAvailableCash.toFixed(2)]))
+  lines.push('')
+
+  lines.push(toCsvRow(['RINGKASAN SALURAN BAYARAN']))
+  lines.push(
+    toCsvRow([
+      'Saluran',
+      'Transaksi',
+      'Kasar (RM)',
+      'Caj/Komisen (RM)',
+      'Refund (RM)',
+      'Bersih Dijangka (RM)',
+      'Diterima (RM)',
+      'Belum Diterima (RM)',
+    ]),
+  )
+  for (const row of summary) {
+    lines.push(
+      toCsvRow([
+        row.label,
+        row.transactionCount,
+        row.grossAmount.toFixed(2),
+        row.feeAmount.toFixed(2),
+        row.refundAmount.toFixed(2),
+        row.netExpectedAmount.toFixed(2),
+        row.receivedAmount.toFixed(2),
+        row.pendingAmount.toFixed(2),
+      ]),
+    )
+  }
+  lines.push('')
+
+  lines.push(toCsvRow(['JEJAK WANG MASUK']))
+  lines.push(
+    toCsvRow([
+      'Tarikh Jualan',
+      'Cawangan',
+      'Saluran',
+      'Kasar (RM)',
+      'Caj (RM)',
+      'Refund (RM)',
+      'Bersih Dijangka (RM)',
+      'Tarikh Dijangka',
+      'Status',
+      'Diterima (RM)',
+      'Beza (RM)',
+    ]),
+  )
+  for (const item of receivables) {
+    lines.push(
+      toCsvRow([
+        item.saleDate,
+        item.branch,
+        CHANNEL_LABEL[item.line.channel],
+        item.line.grossAmount.toFixed(2),
+        item.line.feeAmount.toFixed(2),
+        item.line.refundAmount.toFixed(2),
+        item.line.netExpectedAmount.toFixed(2),
+        item.line.expectedSettlementDate,
+        item.effectiveStatus,
+        item.line.receivedAmount.toFixed(2),
+        item.line.varianceAmount.toFixed(2),
+      ]),
+    )
+  }
+  lines.push('')
+
+  lines.push(toCsvRow(['REKOD DEPOSIT & PADANAN BANK']))
+  lines.push(
+    toCsvRow([
+      'Tarikh Deposit',
+      'Cawangan',
+      'Saluran',
+      'No Rujukan',
+      'Diterima (RM)',
+      'Dijangka Dipadankan (RM)',
+      'Beza (RM)',
+      'Status',
+      'Nota',
+    ]),
+  )
+  for (const d of deposits) {
+    lines.push(
+      toCsvRow([
+        d.date,
+        d.branch,
+        CHANNEL_LABEL[d.channel],
+        d.referenceNo ?? '-',
+        d.amountReceived.toFixed(2),
+        d.expectedMatchedAmount.toFixed(2),
+        d.varianceAmount.toFixed(2),
+        d.status,
+        d.note ?? '',
+      ]),
+    )
+  }
+
+  return lines.join('\r\n')
+}
+
+export function downloadCashFlowReportCsv(
+  state: AppState,
+  filters?: { branch?: string; channel?: string; dateRangeDays?: number },
+): void {
+  const csv = buildCashFlowReportCsv(state, filters)
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `bilsplit-cashflow-${state.monthKey}.csv`
   link.click()
   URL.revokeObjectURL(url)
 }

@@ -2,10 +2,55 @@ export type BillPriority = 'urgent' | 'high' | 'medium' | 'low'
 
 export type BillCategory = 'rent' | 'utilities' | 'suppliers' | 'salaries' | 'other'
 
+export type PaymentChannel = 'cash' | 'duitnow_qr' | 'card' | 'delivery_app'
+
+export type ReceivableStatus = 'expected' | 'received' | 'overdue' | 'needs_review'
+
+export interface SettlementRule {
+  channel: PaymentChannel
+  label: string
+  days: number // 0 = instant, 1 = next day, 2 = T+2
+  useBusinessDays: boolean
+  defaultFeePercent: number
+}
+
+export interface SalePaymentLine {
+  id: string
+  channel: PaymentChannel
+  grossAmount: number
+  feeAmount: number
+  refundAmount: number
+  netExpectedAmount: number
+  expectedSettlementDate: string // YYYY-MM-DD
+  status: ReceivableStatus
+  receivedAmount: number
+  receivedDate?: string
+  depositId?: string
+  varianceAmount: number
+  reviewNote?: string
+}
+
+export interface DepositRecord {
+  id: string
+  date: string // YYYY-MM-DD
+  channel: PaymentChannel
+  branch: string
+  amountReceived: number
+  referenceNo?: string
+  matchedSaleIds: string[]
+  matchedPaymentLineIds: string[]
+  expectedMatchedAmount: number
+  varianceAmount: number
+  status: 'matched' | 'variance' | 'unmatched'
+  note?: string
+  createdAt: string
+}
+
 export interface Bill {
   id: string
   name: string
   category: BillCategory
+  branch?: string
   targetAmount: number
   allocatedAmount: number
   dueDay: number // 1-31
@@ -28,7 +73,12 @@ export interface SaleAllocation {
 export interface SaleLog {
   id: string
   date: string // YYYY-MM-DD
-  amount: number
+  branch?: string
+  amount: number // Net expected sales amount used for bill auto-split
+  grossAmount?: number
+  totalFees?: number
+  totalRefunds?: number
+  paymentLines?: SalePaymentLine[]
   allocationPercent: number
   intendedBillPool: number
   totalAllocatedToBills: number
@@ -43,12 +93,18 @@ export interface AppSettings {
   billAllocationPercent: number // 0-100
   dueSoonDays: number // e.g., 5
   businessName: string
+  branches: string[]
+  defaultBranch: string
+  openingCashOnHand: number
+  openingBankBalance: number
+  settlementRules: Record<PaymentChannel, SettlementRule>
 }
 
 export interface AppState {
   monthKey: string // YYYY-MM
   bills: Bill[]
   sales: SaleLog[]
+  deposits: DepositRecord[]
   settings: AppSettings
 }
 
@@ -80,4 +136,20 @@ export interface SplitSimulation {
   surplusToBuffer: number
   netCashBufferAdded: number
   allocations: SaleAllocation[]
+}
+
+export type CashFlowAlertType =
+  | 'overdue_deposit'
+  | 'variance_mismatch'
+  | 'unmatched_deposit'
+  | 'insufficient_projected_cash'
+
+export interface CashFlowAlert {
+  id: string
+  type: CashFlowAlertType
+  severity: 'critical' | 'warning'
+  title: string
+  detail: string
+  amount?: number
+  date?: string
 }

@@ -1,0 +1,761 @@
+import type {
+  AppState,
+  CashFlowAlert,
+  DepositRecord,
+  PaymentChannel,
+  ReceivableStatus,
+  SaleLog,
+  SalePaymentLine,
+  SettlementRule,
+} from '../types'
+import {
+  diffDays,
+  formatDateISO,
+  formatRM,
+  generateId,
+  getEffectiveDueDate,
+  round2,
+  startOfDay,
+} from './engine'
+
+export const PAYMENT_CHANNELS: PaymentChannel[] = [
+  'cash',
+  'duitnow_qr',
+  'card',
+  'delivery_app',
+]
+
+export const DEFAULT_SETTLEMENT_RULES: Record<PaymentChannel, SettlementRule> = {
+  cash: {
+    channel: 'cash',
+    label: 'Tunai',
+    days: 1,
+    useBusinessDays: false,
+    defaultFeePercent: 0,
+  },
+  duitnow_qr: {
+    channel: 'duitnow_qr',
+    label: 'DuitNow QR',
+    days: 0,
+    useBusinessDays: false,
+    defaultFeePercent: 0,
+  },
+  card: {
+    channel: 'card',
+    label: 'Kad Debit/Kredit',
+    days: 2,
+    useBusinessDays: true,
+    defaultFeePercent: 1.5,
+  },
+  delivery_app: {
+    channel: 'delivery_app',
+    label: 'Aplikasi Penghantaran',
+    days: 2,
+    useBusinessDays: true,
+    defaultFeePercent: 25,
+  },
+}
+
+export const CHANNEL_LABEL: Record<PaymentChannel, string> = {
+  cash: 'Tunai',
+  duitnow_qr: 'DuitNow QR',
+  card: 'Kad Debit/Kredit',
+  delivery_app: 'Aplikasi Penghantaran',
+}
+
+export function parseISODate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y || 2026, (m || 1) - 1, d || 1)
+}
+
+/**
+ * Computes expected settlement date from a transaction date + settlement rule.
+ * Supports instant (0 days), calendar days (e.g. cash next day), and business days (Mon-Fri).
+ */
+export function computeExpectedSettlementDate(
+  saleDateISO: string,
+  rule: SettlementRule,
+): string {
+  const date = parseISODate(saleDateISO)
+  const daysToAdd = Math.max(0, Math.floor(rule.days))
+
+  if (daysToAdd === 0) {
+    return formatDateISO(date)
+  }
+
+  if (!rule.useBusinessDays) {
+    date.setDate(date.getDate() + daysToAdd)
+    return formatDateISO(date)
+  }
+
+  let added = 0
+  while (added < daysToAdd) {
+    date.setDate(date.getDate() + 1)
+    const dow = date.getDay() // 0 Sun, 6 Sat
+    if (dow !== 0 && dow !== 6) {
+      added += 1
+    }
+  }
+  return formatDateISO(date)
+}
+
+export function buildPaymentLine(
+  input: {
+    channel: PaymentChannel
+    grossAmount: number
+    feeAmount?: number
+    refundAmount?: number
+  },
+  saleDateISO: string,
+  rules: Record<PaymentChannel, SettlementRule>,
+): SalePaymentLine {
+  const rule = rules[input.channel] ?? DEFAULT_SETTLEMENT_RULES[input.channel]
+  const gross = Math.max(0, round2(input.grossAmount))
+  const fee = Math.max(0, round2(input.feeAmount ?? 0))
+  const refund = Math.max(0, round2(input.refundAmount ?? 0))
+  const net = Math.max(0, round2(gross - fee - refund))
+  const expectedSettlementDate = computeExpectedSettlementDate(saleDateISO, rule)
+
+  // DuitNow QR (or any 0-day instant channel) is received immediately into bank
+  const isInstant = rule.days === 0
+  return {
+    id: generateId('pay'),
+    channel: input.channel,
+    grossAmount: gross,
+    feeAmount: fee,
+    refundAmount: refund,
+    netExpectedAmount: net,
+    expectedSettlementDate,
+    status: isInstant ? 'received' : 'expected',
+    receivedAmount: isInstant ? net : 0,
+    receivedDate: isInstant ? saleDateISO : undefined,
+    varianceAmount: 0,
+  }
+}
+
+/**
+ * Normalizes legacy sales that may not have explicit paymentLines into a single cash/QR line.
+ */
+export function getNormalizedPaymentLines(
+  sale: SaleLog,
+  rules: Record<PaymentChannel, SettlementRule> = DEFAULT_SETTLEMENT_RULES,
+): SalePaymentLine[] {
+  if (sale.paymentLines && sale.paymentLines.length > 0) {
+    return sale.paymentLines
+  }
+  return [
+    {
+      id: `${sale.id}_legacy`,
+      channel: 'duitnow_qr',
+      grossAmount: sale.amount,
+      feeAmount: 0,
+      refundAmount: 0,
+      netExpectedAmount: sale.amount,
+      expectedSettlementDate: computeExpectedSettlementDate(sale.date, rules.duitnow_qr),
+      status: 'received',
+      receivedAmount: sale.amount,
+      receivedDate: sale.date,
+      varianceAmount: 0,
+    },
+  ]
+}
+
+export function getEffectiveReceivableStatus(
+  line: SalePaymentLine,
+  today: Date = new Date(),
+): ReceivableStatus {
+  if (line.status === 'needs_review') return 'needs_review'
+  if (line.status === 'received') return 'received'
+  const expectedDate = parseISODate(line.expectedSettlementDate)
+  if (diffDays(startOfDay(today), expectedDate) < 0) {
+    return 'overdue'
+  }
+  return 'expected'
+}
+
+export interface FlattenedReceivable {
+  saleId: string
+  saleDate: string
+  branch: string
+  saleNote?: string
+  line: SalePaymentLine
+  effectiveStatus: ReceivableStatus
+  daysUntilExpected: number
+}
+
+export function flattenReceivables(
+  sales: SaleLog[],
+  rules: Record<PaymentChannel, SettlementRule>,
+  today: Date = new Date(),
+): FlattenedReceivable[] {
+  const result: FlattenedReceivable[] = []
+  const todayStart = startOfDay(today)
+
+  for (const sale of sales) {
+    const lines = getNormalizedPaymentLines(sale, rules)
+    for (const line of lines) {
+      const expectedDate = parseISODate(line.expectedSettlementDate)
+      result.push({
+        saleId: sale.id,
+        saleDate: sale.date,
+        branch: sale.branch || 'Main Outlet',
+        saleNote: sale.note,
+        line,
+        effectiveStatus: getEffectiveReceivableStatus(line, today),
+        daysUntilExpected: diffDays(todayStart, expectedDate),
+      })
+    }
+  }
+
+  return result.sort((a, b) => b.saleDate.localeCompare(a.saleDate))
+}
+
+export interface CashFlowPosition {
+  cashOnHandBalance: number // Tunai di premis (opening + undeposited cash sales)
+  bankBalance: number // Baki bank (opening + settled bank inflows - paid commitments)
+  totalCashAndBank: number // Tunai di premis + baki bank
+  salesReceivedToBank: number // Wang jualan sudah masuk bank
+  cashPendingBankIn: number // Tunai di premis belum dimasukkan ke bank
+  salesUnreceivedInTransit: number // Kad & delivery app belum diterima dari penyedia
+  totalUnreceivedAll: number // Cash belum bank-in + kad/delivery belum diterima
+  commitmentsPaid: number // Supplier & komitmen sudah dibayar
+  commitmentsAllocatedUnpaid: number // Sudah diperuntukkan tetapi belum dibayar
+  commitmentsStillNeeded: number // Masih perlu diperuntukkan
+  freeAvailableCash: number // Baki bebas digunakan = (bank + cashOnHand) - allocatedUnpaid (NEVER includes in-transit!)
+  freeAvailableBankOnly: number // Baki bank bebas digunakan = bankBalance - allocatedUnpaid
+  overdueReceivablesAmount: number
+  varianceReceivablesAmount: number
+}
+
+/**
+ * Computes exact Cash Position without double-counting commitments or including unreceived receivables in free cash.
+ */
+export function computeCashFlowPosition(
+  state: AppState,
+  options?: { branch?: string; today?: Date },
+): CashFlowPosition {
+  const today = options?.today ?? new Date()
+  const branchFilter = options?.branch && options.branch !== 'all' ? options.branch : null
+
+  const sales = branchFilter
+    ? state.sales.filter((s) => (s.branch || state.settings.defaultBranch) === branchFilter)
+    : state.sales
+  const bills = branchFilter
+    ? state.bills.filter((b) => !b.branch || b.branch === branchFilter)
+    : state.bills
+  const deposits = branchFilter
+    ? state.deposits.filter((d) => d.branch === branchFilter)
+    : state.deposits
+
+  const receivables = flattenReceivables(sales, state.settings.settlementRules, today)
+
+  let salesReceivedToBank = 0
+  let cashPendingBankIn = 0
+  let salesUnreceivedInTransit = 0
+  let overdueReceivablesAmount = 0
+  let varianceReceivablesAmount = 0
+
+  for (const item of receivables) {
+    const { line, effectiveStatus } = item
+    if (effectiveStatus === 'received' || (line.status === 'needs_review' && line.receivedAmount > 0)) {
+      salesReceivedToBank = round2(salesReceivedToBank + line.receivedAmount)
+    } else if (line.channel === 'cash') {
+      // Cash is physically at the restaurant premise until banked-in
+      cashPendingBankIn = round2(cashPendingBankIn + line.netExpectedAmount)
+      if (effectiveStatus === 'overdue') {
+        overdueReceivablesAmount = round2(overdueReceivablesAmount + line.netExpectedAmount)
+      }
+    } else {
+      // Card / delivery app money is still with provider (NOT available yet)
+      salesUnreceivedInTransit = round2(salesUnreceivedInTransit + line.netExpectedAmount)
+      if (effectiveStatus === 'overdue') {
+        overdueReceivablesAmount = round2(overdueReceivablesAmount + line.netExpectedAmount)
+      }
+    }
+
+    if (line.status === 'needs_review') {
+      varianceReceivablesAmount = round2(varianceReceivablesAmount + Math.abs(line.varianceAmount))
+    }
+  }
+
+  // Also add unmatched bank deposits so bank balance reflects actual deposits received
+  const unmatchedDepositsTotal = round2(
+    deposits
+      .filter((d) => d.status === 'unmatched')
+      .reduce((sum, d) => sum + d.amountReceived, 0),
+  )
+
+  // Commitments (No double counting: paid bills are deducted from bank; unpaid allocated bills are reserved from free cash)
+  let commitmentsPaid = 0
+  let commitmentsAllocatedUnpaid = 0
+  let commitmentsStillNeeded = 0
+
+  for (const bill of bills) {
+    if (bill.paid) {
+      commitmentsPaid = round2(commitmentsPaid + bill.targetAmount)
+    } else {
+      commitmentsAllocatedUnpaid = round2(commitmentsAllocatedUnpaid + bill.allocatedAmount)
+      commitmentsStillNeeded = round2(
+        commitmentsStillNeeded + Math.max(0, bill.targetAmount - bill.allocatedAmount),
+      )
+    }
+  }
+
+  const openingCash = branchFilter ? 0 : state.settings.openingCashOnHand
+  const openingBank = branchFilter ? 0 : state.settings.openingBankBalance
+
+  const cashOnHandBalance = round2(openingCash + cashPendingBankIn)
+  const bankBalance = round2(
+    openingBank + salesReceivedToBank + unmatchedDepositsTotal - commitmentsPaid,
+  )
+  const totalCashAndBank = round2(cashOnHandBalance + bankBalance)
+
+  // Free cash NEVER counts in-transit unreceived sales AND deducts allocated-but-unpaid commitments
+  const freeAvailableCash = round2(totalCashAndBank - commitmentsAllocatedUnpaid)
+  const freeAvailableBankOnly = round2(bankBalance - commitmentsAllocatedUnpaid)
+
+  return {
+    cashOnHandBalance,
+    bankBalance,
+    totalCashAndBank,
+    salesReceivedToBank: round2(salesReceivedToBank + unmatchedDepositsTotal),
+    cashPendingBankIn,
+    salesUnreceivedInTransit,
+    totalUnreceivedAll: round2(cashPendingBankIn + salesUnreceivedInTransit),
+    commitmentsPaid,
+    commitmentsAllocatedUnpaid,
+    commitmentsStillNeeded,
+    freeAvailableCash,
+    freeAvailableBankOnly,
+    overdueReceivablesAmount,
+    varianceReceivablesAmount,
+  }
+}
+
+export interface ProjectionDay {
+  date: string
+  expectedInflow: number
+  scheduledOutflow: number
+  projectedTotalCash: number
+  projectedFreeCash: number
+  inflowNotes: string[]
+  outflowNotes: string[]
+}
+
+/**
+ * Generates an N-day cash flow projection combining expected incoming settlements and upcoming unpaid bills.
+ */
+export function buildCashFlowProjection(
+  state: AppState,
+  days: number = 14,
+  today: Date = new Date(),
+  branch?: string,
+): ProjectionDay[] {
+  const position = computeCashFlowPosition(state, { branch, today })
+  const branchFilter = branch && branch !== 'all' ? branch : null
+
+  const sales = branchFilter
+    ? state.sales.filter((s) => (s.branch || state.settings.defaultBranch) === branchFilter)
+    : state.sales
+  const bills = branchFilter
+    ? state.bills.filter((b) => !b.branch || b.branch === branchFilter)
+    : state.bills
+
+  const receivables = flattenReceivables(sales, state.settings.settlementRules, today).filter(
+    (r) =>
+      r.effectiveStatus !== 'received' &&
+      r.line.status !== 'needs_review' &&
+      r.line.channel !== 'cash', // cash is already in totalCashAndBank (premise)
+  )
+
+  const unpaidBills = bills.filter((b) => !b.paid)
+
+  let runningTotalCash = position.totalCashAndBank
+  let runningAllocatedUnpaid = position.commitmentsAllocatedUnpaid
+
+  const result: ProjectionDay[] = []
+  const start = startOfDay(today)
+
+  for (let i = 0; i < days; i++) {
+    const d = new Date(start)
+    d.setDate(d.getDate() + i)
+    const iso = formatDateISO(d)
+
+    let expectedInflow = 0
+    const inflowNotes: string[] = []
+    for (const r of receivables) {
+      // Overdue items are projected on Day 0 (today) so they aren't lost
+      const effectiveIso = r.daysUntilExpected < 0 ? formatDateISO(start) : r.line.expectedSettlementDate
+      if (effectiveIso === iso) {
+        expectedInflow = round2(expectedInflow + r.line.netExpectedAmount)
+        inflowNotes.push(`${CHANNEL_LABEL[r.line.channel]} (${formatRM(r.line.netExpectedAmount)})`)
+      }
+    }
+
+    let scheduledOutflow = 0
+    let releasedAllocation = 0
+    const outflowNotes: string[] = []
+    for (const bill of unpaidBills) {
+      const dueDate = getEffectiveDueDate(state.monthKey, bill.dueDay)
+      if (formatDateISO(dueDate) === iso) {
+        scheduledOutflow = round2(scheduledOutflow + bill.targetAmount)
+        releasedAllocation = round2(releasedAllocation + bill.allocatedAmount)
+        outflowNotes.push(`${bill.name} (${formatRM(bill.targetAmount)})`)
+      }
+    }
+
+    runningTotalCash = round2(runningTotalCash + expectedInflow - scheduledOutflow)
+    runningAllocatedUnpaid = Math.max(0, round2(runningAllocatedUnpaid - releasedAllocation))
+
+    result.push({
+      date: iso,
+      expectedInflow,
+      scheduledOutflow,
+      projectedTotalCash: runningTotalCash,
+      projectedFreeCash: round2(runningTotalCash - runningAllocatedUnpaid),
+      inflowNotes,
+      outflowNotes,
+    })
+  }
+
+  return result
+}
+
+export interface ChannelSummaryRow {
+  channel: PaymentChannel
+  label: string
+  transactionCount: number
+  grossAmount: number
+  feeAmount: number
+  refundAmount: number
+  netExpectedAmount: number
+  receivedAmount: number
+  pendingAmount: number
+  overdueAmount: number
+}
+
+export function summarizeByChannel(
+  receivables: FlattenedReceivable[],
+): ChannelSummaryRow[] {
+  const map = new Map<PaymentChannel, ChannelSummaryRow>()
+  for (const ch of PAYMENT_CHANNELS) {
+    map.set(ch, {
+      channel: ch,
+      label: CHANNEL_LABEL[ch],
+      transactionCount: 0,
+      grossAmount: 0,
+      feeAmount: 0,
+      refundAmount: 0,
+      netExpectedAmount: 0,
+      receivedAmount: 0,
+      pendingAmount: 0,
+      overdueAmount: 0,
+    })
+  }
+
+  for (const item of receivables) {
+    const row = map.get(item.line.channel)!
+    row.transactionCount += 1
+    row.grossAmount = round2(row.grossAmount + item.line.grossAmount)
+    row.feeAmount = round2(row.feeAmount + item.line.feeAmount)
+    row.refundAmount = round2(row.refundAmount + item.line.refundAmount)
+    row.netExpectedAmount = round2(row.netExpectedAmount + item.line.netExpectedAmount)
+
+    if (item.effectiveStatus === 'received' || item.line.status === 'needs_review') {
+      row.receivedAmount = round2(row.receivedAmount + item.line.receivedAmount)
+    } else {
+      row.pendingAmount = round2(row.pendingAmount + item.line.netExpectedAmount)
+      if (item.effectiveStatus === 'overdue') {
+        row.overdueAmount = round2(row.overdueAmount + item.line.netExpectedAmount)
+      }
+    }
+  }
+
+  return PAYMENT_CHANNELS.map((ch) => map.get(ch)!)
+}
+
+/**
+ * Matches a bank deposit / payout against selected payment line IDs (or records it as unmatched).
+ * Prevents duplicate reference numbers and prevents double-matching already matched lines.
+ */
+export function recordAndMatchDeposit(
+  state: AppState,
+  input: {
+    date: string
+    channel: PaymentChannel
+    branch: string
+    amountReceived: number
+    referenceNo?: string
+    matchedPaymentLineIds: string[]
+    note?: string
+  },
+): { nextState: AppState; deposit: DepositRecord; error?: string } {
+  const cleanRef = input.referenceNo?.trim()
+  if (cleanRef) {
+    const duplicate = state.deposits.find(
+      (d) =>
+        d.referenceNo?.toLowerCase() === cleanRef.toLowerCase() &&
+        d.channel === input.channel,
+    )
+    if (duplicate) {
+      return {
+        nextState: state,
+        deposit: duplicate,
+        error: `Rekod deposit dengan rujukan "${cleanRef}" sudah wujud (elak pendua).`,
+      }
+    }
+  }
+
+  const lineIdSet = new Set(input.matchedPaymentLineIds)
+  const matchedSaleIds = new Set<string>()
+  let expectedMatchedAmount = 0
+
+  // Validate no double-matching
+  for (const sale of state.sales) {
+    const lines = getNormalizedPaymentLines(sale, state.settings.settlementRules)
+    for (const line of lines) {
+      if (lineIdSet.has(line.id)) {
+        if (line.depositId) {
+          return {
+            nextState: state,
+            deposit: state.deposits[0],
+            error: `Transaksi ${line.id} sudah dipadankan dengan deposit lain.`,
+          }
+        }
+        matchedSaleIds.add(sale.id)
+        expectedMatchedAmount = round2(expectedMatchedAmount + line.netExpectedAmount)
+      }
+    }
+  }
+
+  const depositId = generateId('dep')
+  const amountReceived = Math.max(0, round2(input.amountReceived))
+  const varianceAmount =
+    lineIdSet.size > 0 ? round2(amountReceived - expectedMatchedAmount) : 0
+  const hasVariance = lineIdSet.size > 0 && Math.abs(varianceAmount) > 0.01
+
+  const deposit: DepositRecord = {
+    id: depositId,
+    date: input.date,
+    channel: input.channel,
+    branch: input.branch || state.settings.defaultBranch,
+    amountReceived,
+    referenceNo: cleanRef || undefined,
+    matchedSaleIds: Array.from(matchedSaleIds),
+    matchedPaymentLineIds: Array.from(lineIdSet),
+    expectedMatchedAmount,
+    varianceAmount,
+    status: lineIdSet.size === 0 ? 'unmatched' : hasVariance ? 'variance' : 'matched',
+    note: input.note?.trim() || undefined,
+    createdAt: new Date().toISOString(),
+  }
+
+  // Distribute actual received amount across matched lines (recording variance on last line if batch)
+  const matchedList = Array.from(lineIdSet)
+  const lastMatchedId = matchedList[matchedList.length - 1]
+
+  const nextSales = state.sales.map((sale) => {
+    const lines = getNormalizedPaymentLines(sale, state.settings.settlementRules)
+    let touched = false
+    const updatedLines = lines.map((line) => {
+      if (!lineIdSet.has(line.id)) return line
+      touched = true
+      const isLast = line.id === lastMatchedId
+      const lineReceived = isLast
+        ? Math.max(0, round2(line.netExpectedAmount + varianceAmount))
+        : line.netExpectedAmount
+      const lineVariance = isLast ? varianceAmount : 0
+      return {
+        ...line,
+        status: (hasVariance ? 'needs_review' : 'received') as ReceivableStatus,
+        receivedAmount: lineReceived,
+        receivedDate: input.date,
+        depositId,
+        varianceAmount: lineVariance,
+        reviewNote: hasVariance
+          ? `Perbezaan ${formatRM(varianceAmount)} pada deposit ${cleanRef || input.date}`
+          : undefined,
+      }
+    })
+
+    if (!touched) return sale
+    return {
+      ...sale,
+      paymentLines: updatedLines,
+    }
+  })
+
+  return {
+    nextState: {
+      ...state,
+      sales: nextSales,
+      deposits: [deposit, ...state.deposits],
+    },
+    deposit,
+  }
+}
+
+/**
+ * Deletes a deposit and cleanly reverts any matched payment lines back to 'expected'.
+ */
+export function removeDeposit(state: AppState, depositId: string): AppState {
+  const target = state.deposits.find((d) => d.id === depositId)
+  if (!target) return state
+
+  const lineIds = new Set(target.matchedPaymentLineIds)
+  const nextSales = state.sales.map((sale) => {
+    if (!sale.paymentLines) return sale
+    let touched = false
+    const nextLines = sale.paymentLines.map((line) => {
+      if (!lineIds.has(line.id) && line.depositId !== depositId) return line
+      touched = true
+      return {
+        ...line,
+        status: 'expected' as ReceivableStatus,
+        receivedAmount: 0,
+        receivedDate: undefined,
+        depositId: undefined,
+        varianceAmount: 0,
+        reviewNote: undefined,
+      }
+    })
+    return touched ? { ...sale, paymentLines: nextLines } : sale
+  })
+
+  return {
+    ...state,
+    sales: nextSales,
+    deposits: state.deposits.filter((d) => d.id !== depositId),
+  }
+}
+
+/**
+ * Auto-matches unmatched deposits against pending payment lines of the same channel & matching amount (±RM 0.05).
+ */
+export function autoMatchUnmatchedDeposits(state: AppState): {
+  nextState: AppState
+  matchedCount: number
+} {
+  let current = state
+  let matchedCount = 0
+
+  const unmatchedDeposits = current.deposits.filter((d) => d.status === 'unmatched')
+  for (const dep of unmatchedDeposits) {
+    const candidates = flattenReceivables(current.sales, current.settings.settlementRules).filter(
+      (r) =>
+        r.line.channel === dep.channel &&
+        !r.line.depositId &&
+        r.line.status !== 'received' &&
+        r.saleDate <= dep.date,
+    )
+
+    // Exact single-line match first
+    const exact = candidates.find(
+      (c) => Math.abs(c.line.netExpectedAmount - dep.amountReceived) <= 0.05,
+    )
+    if (exact) {
+      // Remove unmatched deposit and re-record as matched
+      const withoutDep = removeDeposit(current, dep.id)
+      const res = recordAndMatchDeposit(withoutDep, {
+        date: dep.date,
+        channel: dep.channel,
+        branch: dep.branch,
+        amountReceived: dep.amountReceived,
+        referenceNo: dep.referenceNo,
+        matchedPaymentLineIds: [exact.line.id],
+        note: dep.note ? `${dep.note} (Auto-matched)` : 'Auto-matched',
+      })
+      if (!res.error) {
+        current = res.nextState
+        matchedCount += 1
+      }
+    }
+  }
+
+  return { nextState: current, matchedCount }
+}
+
+/**
+ * Evaluates cash flow alerts: overdue deposits, variance mismatches, unmatched deposits,
+ * and upcoming bills with insufficient projected cash.
+ */
+export function evaluateCashFlowAlerts(
+  state: AppState,
+  today: Date = new Date(),
+  branch?: string,
+): CashFlowAlert[] {
+  const alerts: CashFlowAlert[] = []
+  const branchFilter = branch && branch !== 'all' ? branch : null
+
+  const sales = branchFilter
+    ? state.sales.filter((s) => (s.branch || state.settings.defaultBranch) === branchFilter)
+    : state.sales
+  const deposits = branchFilter
+    ? state.deposits.filter((d) => d.branch === branchFilter)
+    : state.deposits
+
+  const receivables = flattenReceivables(sales, state.settings.settlementRules, today)
+
+  for (const r of receivables) {
+    if (r.effectiveStatus === 'overdue') {
+      const daysLate = Math.abs(r.daysUntilExpected)
+      alerts.push({
+        id: `overdue_${r.line.id}`,
+        type: 'overdue_deposit',
+        severity: 'critical',
+        title: `Deposit ${CHANNEL_LABEL[r.line.channel]} lewat ${daysLate} hari`,
+        detail: `Jualan ${r.saleDate} (${r.branch}): dijangka masuk ${r.line.expectedSettlementDate}, baki ${formatRM(r.line.netExpectedAmount)} belum diterima.`,
+        amount: r.line.netExpectedAmount,
+        date: r.line.expectedSettlementDate,
+      })
+    } else if (r.line.status === 'needs_review') {
+      alerts.push({
+        id: `var_${r.line.id}`,
+        type: 'variance_mismatch',
+        severity: 'warning',
+        title: `Jumlah tidak sepadan (${CHANNEL_LABEL[r.line.channel]})`,
+        detail: `Jualan ${r.saleDate}: dijangka ${formatRM(r.line.netExpectedAmount)}, diterima ${formatRM(r.line.receivedAmount)} (beza ${formatRM(r.line.varianceAmount)}).`,
+        amount: r.line.varianceAmount,
+        date: r.line.receivedDate || r.saleDate,
+      })
+    }
+  }
+
+  for (const dep of deposits) {
+    if (dep.status === 'unmatched') {
+      alerts.push({
+        id: `unmatched_${dep.id}`,
+        type: 'unmatched_deposit',
+        severity: 'warning',
+        title: `Deposit ${CHANNEL_LABEL[dep.channel]} belum dipadankan`,
+        detail: `${dep.date} · ${formatRM(dep.amountReceived)}${dep.referenceNo ? ` (Ruj: ${dep.referenceNo})` : ''} perlu dipadankan dengan jualan.`,
+        amount: dep.amountReceived,
+        date: dep.date,
+      })
+    }
+  }
+
+  // Check projected cash insufficiency over next dueSoonDays + 2
+  const projection = buildCashFlowProjection(
+    state,
+    Math.max(7, state.settings.dueSoonDays + 2),
+    today,
+    branch,
+  )
+  const shortfallDay = projection.find(
+    (p) => p.scheduledOutflow > 0 && p.projectedTotalCash < 0,
+  )
+  if (shortfallDay) {
+    alerts.push({
+      id: `shortfall_${shortfallDay.date}`,
+      type: 'insufficient_projected_cash',
+      severity: 'critical',
+      title: `Unjuran baki tunai tidak mencukupi pada ${shortfallDay.date}`,
+      detail: `Komitmen dijadualkan: ${shortfallDay.outflowNotes.join(', ')}. Unjuran baki selepas bayaran: ${formatRM(shortfallDay.projectedTotalCash)}.`,
+      amount: shortfallDay.projectedTotalCash,
+      date: shortfallDay.date,
+    })
+  }
+
+  return alerts.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'critical' ? -1 : 1))
+}
