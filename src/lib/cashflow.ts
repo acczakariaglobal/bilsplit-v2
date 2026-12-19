@@ -550,28 +550,55 @@ export function recordAndMatchDeposit(
     createdAt: new Date().toISOString(),
   }
 
-  // Distribute actual received amount across matched lines (recording variance on last line if batch)
+  // Distribute actual received amount across matched lines so sum(received) === amountReceived ALWAYS
   const matchedList = Array.from(lineIdSet)
-  const lastMatchedId = matchedList[matchedList.length - 1]
+  const receivedByLineId = new Map<string, { received: number; variance: number }>()
+
+  if (matchedList.length > 0) {
+    // Collect expected amounts in deterministic order
+    const lineExpected = new Map<string, number>()
+    for (const sale of state.sales) {
+      const lines = getNormalizedPaymentLines(sale, state.settings.settlementRules)
+      for (const line of lines) {
+        if (lineIdSet.has(line.id)) {
+          lineExpected.set(line.id, line.netExpectedAmount)
+        }
+      }
+    }
+
+    if (varianceAmount >= 0) {
+      const lastId = matchedList[matchedList.length - 1]
+      for (const id of matchedList) {
+        const exp = lineExpected.get(id) ?? 0
+        const isLast = id === lastId
+        const rec = isLast ? round2(exp + varianceAmount) : exp
+        receivedByLineId.set(id, { received: rec, variance: round2(rec - exp) })
+      }
+    } else {
+      let remaining = amountReceived
+      for (const id of matchedList) {
+        const exp = lineExpected.get(id) ?? 0
+        const rec = round2(Math.min(exp, Math.max(0, remaining)))
+        remaining = round2(remaining - rec)
+        receivedByLineId.set(id, { received: rec, variance: round2(rec - exp) })
+      }
+    }
+  }
 
   const nextSales = state.sales.map((sale) => {
     const lines = getNormalizedPaymentLines(sale, state.settings.settlementRules)
     let touched = false
     const updatedLines = lines.map((line) => {
-      if (!lineIdSet.has(line.id)) return line
+      const dist = receivedByLineId.get(line.id)
+      if (!dist) return line
       touched = true
-      const isLast = line.id === lastMatchedId
-      const lineReceived = isLast
-        ? Math.max(0, round2(line.netExpectedAmount + varianceAmount))
-        : line.netExpectedAmount
-      const lineVariance = isLast ? varianceAmount : 0
       return {
         ...line,
         status: (hasVariance ? 'needs_review' : 'received') as ReceivableStatus,
-        receivedAmount: lineReceived,
+        receivedAmount: dist.received,
         receivedDate: input.date,
         depositId,
-        varianceAmount: lineVariance,
+        varianceAmount: dist.variance,
         reviewNote: hasVariance
           ? `Perbezaan ${formatRM(varianceAmount)} pada deposit ${cleanRef || input.date}`
           : undefined,

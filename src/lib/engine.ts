@@ -263,10 +263,33 @@ export function undoDailySale(state: AppState, saleId: string): AppState {
     }
   })
 
+  const removedLineIds = new Set((target.paymentLines ?? []).map((l) => l.id))
+  const nextDeposits = state.deposits.map((dep) => {
+    if (!dep.matchedSaleIds.includes(saleId)) return dep
+    const remainingSaleIds = dep.matchedSaleIds.filter((id) => id !== saleId)
+    const remainingLineIds = dep.matchedPaymentLineIds.filter((id) => !removedLineIds.has(id))
+    if (remainingLineIds.length === 0) {
+      return {
+        ...dep,
+        matchedSaleIds: [],
+        matchedPaymentLineIds: [],
+        expectedMatchedAmount: 0,
+        varianceAmount: 0,
+        status: 'unmatched' as const,
+      }
+    }
+    return {
+      ...dep,
+      matchedSaleIds: remainingSaleIds,
+      matchedPaymentLineIds: remainingLineIds,
+    }
+  })
+
   return {
     ...state,
     bills: nextBills,
     sales: state.sales.filter((s) => s.id !== saleId),
+    deposits: nextDeposits,
   }
 }
 

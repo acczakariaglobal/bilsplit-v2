@@ -153,14 +153,14 @@ export function CashFlowMonitor({
         received: 0,
         pending: 0,
       }
-      cur.gross += r.line.grossAmount
-      cur.fees += r.line.feeAmount
-      cur.refunds += r.line.refundAmount
-      cur.net += r.line.netExpectedAmount
+      cur.gross = Math.round((cur.gross + r.line.grossAmount) * 100) / 100
+      cur.fees = Math.round((cur.fees + r.line.feeAmount) * 100) / 100
+      cur.refunds = Math.round((cur.refunds + r.line.refundAmount) * 100) / 100
+      cur.net = Math.round((cur.net + r.line.netExpectedAmount) * 100) / 100
       if (r.effectiveStatus === 'received' || r.line.status === 'needs_review') {
-        cur.received += r.line.receivedAmount
+        cur.received = Math.round((cur.received + r.line.receivedAmount) * 100) / 100
       } else {
-        cur.pending += r.line.netExpectedAmount
+        cur.pending = Math.round((cur.pending + r.line.netExpectedAmount) * 100) / 100
       }
       groups.set(key, cur)
     }
