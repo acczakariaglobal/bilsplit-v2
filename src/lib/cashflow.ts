@@ -1125,6 +1125,7 @@ export function evaluateCashFlowAlerts(
         detail: `Jualan ${r.saleDate}: dijangka ${formatRM(r.line.netExpectedAmount)}, diterima ${formatRM(r.line.receivedAmount)} (beza ${formatRM(r.line.varianceAmount)}).`,
         amount: r.line.varianceAmount,
         date: r.line.receivedDate || r.saleDate,
+        lineId: r.line.id,
       })
     }
   }
@@ -1322,5 +1323,105 @@ export function deletePaymentChannel(state: AppState, channelKey: PaymentChannel
       ...state.settings,
       settlementRules: nextRules,
     },
+  }
+}
+
+/**
+ * 1-click resolution for a variance_mismatch ('needs_review') payment line:
+ * Accepts the actual received amount as the final net amount, logs the change in expectedHistory,
+ * marks the line as 'received', and updates the linked DepositRecord to 'matched' if fully resolved.
+ */
+export function acceptVarianceAndReconcile(
+  state: AppState,
+  lineId: string,
+  reason: string = 'Diterima & dilaraskan mengikut deposit sebenar',
+): AppState {
+  const nowIso = new Date().toISOString()
+  let linkedDepositId: string | undefined
+
+  const nextSales = state.sales.map((sale) => {
+    if (!sale.paymentLines) return sale
+    let touched = false
+    const nextLines = sale.paymentLines.map((line) => {
+      if (line.id !== lineId || line.status !== 'needs_review') return line
+      touched = true
+      linkedDepositId = line.depositId
+
+      const prevExpected = line.netExpectedConfirmed === false ? null : line.netExpectedAmount
+      const finalNet = round2(line.receivedAmount)
+      const history = [
+        ...(line.expectedHistory ?? []),
+        {
+          previousAmount: prevExpected,
+          newAmount: finalNet,
+          changedAt: nowIso,
+          reason: `${reason} (beza asal ${formatRM(line.varianceAmount)})`,
+        },
+      ]
+
+      return {
+        ...line,
+        netExpectedAmount: finalNet,
+        netExpectedConfirmed: true,
+        feeAmount: Math.max(0, round2(line.grossAmount - finalNet - line.refundAmount)),
+        varianceAmount: 0,
+        status: 'received' as ReceivableStatus,
+        reviewNote: undefined,
+        expectedHistory: history,
+      }
+    })
+
+    if (!touched) return sale
+    const nextNetTotal = round2(
+      nextLines.reduce(
+        (s, l) => s + (l.netExpectedConfirmed === false ? 0 : l.netExpectedAmount),
+        0,
+      ),
+    )
+    const nextFeesTotal = round2(
+      nextLines.reduce((s, l) => s + (l.netExpectedConfirmed === false ? 0 : l.feeAmount), 0),
+    )
+    return {
+      ...sale,
+      amount: nextNetTotal,
+      totalFees: nextFeesTotal,
+      paymentLines: nextLines,
+    }
+  })
+
+  if (!linkedDepositId) {
+    return { ...state, sales: nextSales }
+  }
+
+  // Recalculate linked deposit expectedMatchedAmount & variance
+  const lineById = new Map<string, SalePaymentLine>()
+  for (const s of nextSales) {
+    for (const l of s.paymentLines ?? []) {
+      lineById.set(l.id, l)
+    }
+  }
+
+  const nextDeposits = state.deposits.map((dep) => {
+    if (dep.id !== linkedDepositId) return dep
+    const newExpected = round2(
+      dep.matchedPaymentLineIds.reduce(
+        (sum, id) => sum + (lineById.get(id)?.netExpectedAmount ?? 0),
+        0,
+      ),
+    )
+    const newVariance = round2(dep.amountReceived - newExpected)
+    const resolved = Math.abs(newVariance) <= 0.01
+    return {
+      ...dep,
+      expectedMatchedAmount: newExpected,
+      varianceAmount: resolved ? 0 : newVariance,
+      status: resolved ? ('matched' as const) : ('variance' as const),
+    }
+  })
+
+  return {
+    ...state,
+    sales: nextSales,
+    deposits: nextDeposits,
   }
 }

@@ -41,6 +41,7 @@ interface CashFlowMonitorProps {
   state: AppState
   onOpenDepositModal: (preselectedLineId?: string) => void
   onEditExpectedNet: (lineId: string) => void
+  onAcceptVariance: (lineId: string) => void
   onQuickConfirmReceived: (lineId: string) => void
   onDeleteDeposit: (depositId: string) => void
   onAutoMatchDeposits: () => void
@@ -81,6 +82,7 @@ export function CashFlowMonitor({
   state,
   onOpenDepositModal,
   onEditExpectedNet,
+  onAcceptVariance,
   onQuickConfirmReceived,
   onDeleteDeposit,
   onAutoMatchDeposits,
@@ -394,23 +396,36 @@ export function CashFlowMonitor({
             {alerts.map((a) => (
               <div
                 key={a.id}
-                className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs ${
+                className={`flex flex-col gap-2 rounded-xl border px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between ${
                   a.severity === 'critical'
                     ? 'border-rose-200 bg-white text-rose-950 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-100'
                     : 'border-amber-200 bg-white text-amber-950 dark:border-amber-900 dark:bg-slate-900 dark:text-amber-100'
                 }`}
               >
-                <AlertTriangle
-                  className={`mt-0.5 h-4 w-4 shrink-0 ${
-                    a.severity === 'critical'
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-amber-600 dark:text-amber-400'
-                  }`}
-                />
-                <div>
-                  <p className="font-bold">{a.title}</p>
-                  <p className="mt-0.5 text-slate-600 dark:text-slate-400">{a.detail}</p>
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle
+                    className={`mt-0.5 h-4 w-4 shrink-0 ${
+                      a.severity === 'critical'
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-amber-600 dark:text-amber-400'
+                    }`}
+                  />
+                  <div>
+                    <p className="font-bold">{a.title}</p>
+                    <p className="mt-0.5 text-slate-600 dark:text-slate-400">{a.detail}</p>
+                  </div>
                 </div>
+                {a.type === 'variance_mismatch' && a.lineId && (
+                  <button
+                    type="button"
+                    onClick={() => onAcceptVariance(a.lineId!)}
+                    className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-amber-700 cursor-pointer"
+                    title="Terima jumlah deposit sebenar sebagai jumlah bersih akhir & rekod dalam sejarah perubahan"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Terima &amp; Laraskan Beza
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -737,6 +752,17 @@ export function CashFlowMonitor({
                         </p>
                       )}
                     </div>
+                    {item.line.status === 'needs_review' && (
+                      <button
+                        type="button"
+                        onClick={() => onAcceptVariance(item.line.id)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 cursor-pointer"
+                        title="Terima jumlah deposit sebenar & selesaikan amaran beza"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Terima &amp; Laraskan
+                      </button>
+                    )}
                     {isPending && (
                       <>
                         <button

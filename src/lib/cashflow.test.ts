@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AppState } from '../types'
 import {
   DEFAULT_SETTLEMENT_RULES,
+  acceptVarianceAndReconcile,
   addBranch,
   addPaymentChannel,
   autoMatchUnmatchedDeposits,
@@ -323,5 +324,17 @@ describe('Cash Flow Monitoring Engine', () => {
     })
     expect(matched.deposit.varianceAmount).toBe(-5)
     expect(matched.nextState.sales[0].paymentLines![0].status).toBe('needs_review')
+
+    // 5. 1-click Accept & Reconcile Variance resolves alert, updates deposit to matched, and logs history
+    const reconciled = acceptVarianceAndReconcile(matched.nextState, line1.id)
+    const finalLine = reconciled.sales[0].paymentLines![0]
+    expect(finalLine.status).toBe('received')
+    expect(finalLine.netExpectedAmount).toBe(370)
+    expect(finalLine.varianceAmount).toBe(0)
+    expect(finalLine.expectedHistory).toHaveLength(3)
+    expect(reconciled.deposits[0].status).toBe('matched')
+    expect(reconciled.deposits[0].varianceAmount).toBe(0)
+    const alertsAfter = evaluateCashFlowAlerts(reconciled, new Date(2026, 11, 22))
+    expect(alertsAfter.some((a) => a.type === 'variance_mismatch')).toBe(false)
   })
 })

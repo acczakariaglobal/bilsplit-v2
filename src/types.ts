@@ -166,4 +166,5 @@ export interface CashFlowAlert {
   detail: string
   amount?: number
   date?: string
+  lineId?: string
 }

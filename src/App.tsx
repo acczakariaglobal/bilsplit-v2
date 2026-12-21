@@ -44,6 +44,7 @@ import { PostSaleSummaryModal } from './components/PostSaleSummaryModal'
 import { ReminderBanner } from './components/ReminderBanner'
 import {
   BUILTIN_CHANNELS,
+  acceptVarianceAndReconcile,
   addBranch,
   addPaymentChannel,
   autoMatchUnmatchedDeposits,
@@ -387,6 +388,10 @@ export default function App() {
   }) => {
     setState((prev) => updatePaymentLineExpectedNet(prev, input))
     setEditingReceivableLineId(null)
+  }
+
+  const handleAcceptVariance = (lineId: string) => {
+    setState((prev) => acceptVarianceAndReconcile(prev, lineId))
   }
 
   const handleRecordDeposit = (input: {
@@ -955,6 +960,7 @@ export default function App() {
               setDepositModalOpen(true)
             }}
             onEditExpectedNet={(lineId) => setEditingReceivableLineId(lineId)}
+            onAcceptVariance={handleAcceptVariance}
             onQuickConfirmReceived={handleQuickConfirmReceived}
             onDeleteDeposit={handleDeleteDeposit}
             onAutoMatchDeposits={handleAutoMatchDeposits}
