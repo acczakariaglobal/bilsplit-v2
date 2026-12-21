@@ -53,7 +53,7 @@ export function HealthyAllocationAdvisor({
   const isApplied = currentSplitPercent === profile.recommendedBillSplitPct
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-5 dark:border-slate-800 dark:bg-slate-900">
+    <div className="space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -92,10 +92,10 @@ export function HealthyAllocationAdvisor({
               key={item.id}
               type="button"
               onClick={() => setSelectedType(item.id)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 active
-                  ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-500'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
+                  ? 'border border-emerald-500/70 bg-emerald-500/15 text-emerald-900 ring-1 ring-emerald-500/40 dark:border-emerald-400/60 dark:bg-emerald-500/20 dark:text-emerald-200'
+                  : 'glass-control text-slate-700 dark:text-slate-300'
               }`}
             >
               {item.name}
@@ -106,7 +106,7 @@ export function HealthyAllocationAdvisor({
 
       {/* Summary Banner for Selected Profile */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+        <div className="glass-tile rounded-xl p-3.5">
           <p className="text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
             Recommended Bill Split
           </p>
@@ -116,7 +116,7 @@ export function HealthyAllocationAdvisor({
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{profile.goldenRule}</p>
         </div>
 
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900/70 dark:bg-emerald-950/40">
+        <div className="glass-panel-emerald rounded-xl p-3.5">
           <p className="flex items-center gap-1 text-[11px] font-bold tracking-wide text-emerald-700 uppercase dark:text-emerald-300">
             <Wallet className="h-3.5 w-3.5" />
             Healthy Net Cash Buffer
@@ -131,7 +131,7 @@ export function HealthyAllocationAdvisor({
       </div>
 
       {/* Estimated Monthly Sales Input */}
-      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/40 sm:flex-row sm:items-center sm:justify-between">
+      <div className="glass-tile flex flex-col gap-2 rounded-xl p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
           <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           <span>Estimate monthly sales (RM) to calculate healthy RM limits per category:</span>
@@ -146,13 +146,13 @@ export function HealthyAllocationAdvisor({
             step="500"
             value={estimatedSalesInput}
             onChange={(e) => setEstimatedSalesInput(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pr-3 pl-9 text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="glass-input w-full rounded-lg py-1.5 pr-3 pl-9 text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-emerald-500 dark:text-slate-100"
           />
         </div>
       </div>
 
       {/* Category Breakdown Table */}
-      <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+      <div className="glass-tile divide-y divide-white/50 rounded-xl dark:divide-white/10">
         {rows.map((row) => (
           <div
             key={row.benchmark.category}

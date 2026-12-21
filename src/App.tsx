@@ -584,12 +584,12 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 transition-colors dark:bg-slate-950 sm:pb-10">
+    <div className="glass-canvas min-h-screen pb-20 transition-colors sm:pb-10">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90">
+      <header className="glass-header sticky top-0 z-30">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
+            <div className="glass-btn-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white">
               <Zap className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -639,7 +639,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleToggleDarkQuick}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white cursor-pointer"
+              className="glass-control inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white cursor-pointer"
               title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
               aria-label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
             >
@@ -651,7 +651,7 @@ export default function App() {
                 setEditingBill(null)
                 setBillModalOpen(true)
               }}
-              className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:inline-flex cursor-pointer"
+              className="glass-control hidden items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 transition dark:text-slate-200 sm:inline-flex cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               Add Bill
@@ -659,7 +659,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setLogSaleOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer"
+              className="glass-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
             >
               <TrendingUp className="h-4 w-4" />
               <span>Log Sale</span>
@@ -668,7 +668,7 @@ export default function App() {
         </div>
 
         {/* Desktop Nav Tabs */}
-        <div className="mx-auto hidden max-w-6xl border-t border-slate-100 px-4 dark:border-slate-800 sm:flex sm:px-6">
+        <div className="mx-auto hidden max-w-6xl border-t border-white/50 px-4 dark:border-white/10 sm:flex sm:px-6">
           {(
             [
               { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: 0 },
@@ -711,7 +711,7 @@ export default function App() {
           <div className="space-y-6">
             {/* KPI Summary Grid */}
             <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="glass-panel rounded-2xl p-5">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
                   <span>Total Sales Logged</span>
                   <TrendingUp className="h-4 w-4 text-slate-400 dark:text-slate-500" />
@@ -725,7 +725,7 @@ export default function App() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="glass-panel rounded-2xl p-5">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
                   <span>Bills Funded</span>
                   <Receipt className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -734,7 +734,7 @@ export default function App() {
                   {formatRM(metrics.totalBillsFunded)}
                 </p>
                 <div className="mt-2 flex items-center gap-2">
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200/60 dark:bg-white/10">
                     <div
                       className="h-full rounded-full bg-emerald-500 transition-all"
                       style={{ width: `${metrics.overallBillProgressPct}%` }}
@@ -746,7 +746,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-2xs dark:border-emerald-900/70 dark:bg-emerald-950/40">
+              <div className="glass-panel-emerald rounded-2xl p-5">
                 <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 uppercase dark:text-emerald-300">
                   <span>Net Cash Buffer</span>
                   <Wallet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -759,7 +759,7 @@ export default function App() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="glass-panel rounded-2xl p-5">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
                   <span>Remaining to Fund</span>
                   <Calendar className="h-4 w-4 text-slate-400 dark:text-slate-500" />
@@ -871,12 +871,12 @@ export default function App() {
                     return (
                       <div
                         key={bill.id}
-                        className={`rounded-xl border p-4 transition ${
+                        className={`rounded-xl p-4 transition ${
                           bill.paid
-                            ? 'border-slate-100 bg-slate-50/70 opacity-75 dark:border-slate-800/80 dark:bg-slate-950/50'
+                            ? 'glass-tile opacity-70'
                             : isReady
-                              ? 'border-emerald-200 bg-emerald-50/30 dark:border-emerald-900/70 dark:bg-emerald-950/25'
-                              : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950/40'
+                              ? 'glass-panel-emerald'
+                              : 'glass-tile'
                         }`}
                       >
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1057,8 +1057,8 @@ export default function App() {
                   onClick={() => setBillFilter(f.id)}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                     billFilter === f.id
-                      ? 'bg-slate-900 text-white dark:bg-emerald-600 dark:text-white'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                      ? 'glass-btn-primary text-white'
+                      : 'glass-control text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {f.label}
@@ -1069,7 +1069,7 @@ export default function App() {
             {/* Bills Table / Cards */}
             <div className="thin-scroll max-h-[65vh] space-y-3 overflow-y-auto pr-1">
               {filteredBills.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                <div className="glass-panel rounded-2xl border-dashed p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                   No bills match this filter.
                 </div>
               ) : (
@@ -1083,7 +1083,7 @@ export default function App() {
                   return (
                     <div
                       key={bill.id}
-                      className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between"
+                      className="glass-panel flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -1204,7 +1204,7 @@ export default function App() {
             </div>
 
             {state.sales.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
+              <div className="glass-panel rounded-2xl border-dashed p-10 text-center">
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                   No daily sales logged yet
                 </p>
@@ -1214,7 +1214,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setLogSaleOpen(true)}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                  className="glass-btn-primary mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   <TrendingUp className="h-4 w-4" />
                   Log Today&apos;s Sale
@@ -1225,7 +1225,7 @@ export default function App() {
                 {state.sales.map((sale) => (
                   <div
                     key={sale.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+                    className="glass-panel rounded-2xl p-5"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
@@ -1325,7 +1325,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={toggleAllSettings}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                className="glass-control inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 transition dark:text-slate-200 cursor-pointer"
               >
                 {allSettingsExpanded ? (
                   <>
@@ -2011,7 +2011,7 @@ export default function App() {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed right-0 bottom-0 left-0 z-30 flex border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 sm:hidden">
+      <nav className="glass-nav fixed right-0 bottom-0 left-0 z-30 flex sm:hidden">
         {(
           [
             { id: 'dashboard', label: 'Home', icon: LayoutDashboard },

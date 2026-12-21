@@ -19,9 +19,9 @@ export function PostSaleSummaryModal({
   const newlyFullBills = sale.allocations.filter((a) => a.reachedFull)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs dark:bg-black/70">
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between border-b border-slate-100 bg-emerald-600 px-5 py-4 text-white dark:border-slate-800">
+    <div className="glass-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="glass-modal thin-scroll max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl">
+        <div className="flex items-center justify-between border-b border-white/20 bg-gradient-to-r from-emerald-600/95 to-teal-600/95 px-5 py-4 text-white">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15">
               <Sparkles className="h-5 w-5" />

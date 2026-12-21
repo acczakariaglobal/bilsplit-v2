@@ -81,9 +81,9 @@ export function BillModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs dark:bg-black/70">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+    <div className="glass-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="glass-modal w-full max-w-md rounded-2xl">
+        <div className="flex items-center justify-between border-b border-white/50 px-5 py-4 dark:border-white/10">
           <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
             {initialBill ? 'Edit Monthly Bill' : 'Add Monthly Bill'}
           </h2>

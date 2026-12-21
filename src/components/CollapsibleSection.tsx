@@ -64,7 +64,7 @@ export function CollapsibleSection({
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+    <section className="glass-panel overflow-hidden rounded-2xl transition">
       <div
         role="button"
         tabIndex={0}
@@ -76,7 +76,7 @@ export function CollapsibleSection({
           }
         }}
         aria-expanded={isOpen}
-        className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40 sm:px-5 cursor-pointer select-none"
+        className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 transition hover:bg-white/40 dark:hover:bg-white/[0.04] sm:px-5 cursor-pointer select-none"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <ChevronDown
@@ -104,11 +104,11 @@ export function CollapsibleSection({
         >
           {actions}
           {isOpen && canScroll && (
-            <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+            <div className="glass-control inline-flex items-center rounded-lg p-0.5">
               <button
                 type="button"
                 onClick={() => scrollByStep('up')}
-                className="rounded-md p-1 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white cursor-pointer"
+                className="rounded-md p-1 text-slate-600 transition hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 title="Skrol ke atas"
                 aria-label="Skrol ke atas"
               >
@@ -117,7 +117,7 @@ export function CollapsibleSection({
               <button
                 type="button"
                 onClick={() => scrollByStep('down')}
-                className="rounded-md p-1 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white cursor-pointer"
+                className="rounded-md p-1 text-slate-600 transition hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 title="Skrol ke bawah"
                 aria-label="Skrol ke bawah"
               >
@@ -131,7 +131,7 @@ export function CollapsibleSection({
       {isOpen && (
         <div
           ref={scrollRef}
-          className={`thin-scroll ${maxHeightClass} overflow-y-auto border-t border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5`}
+          className={`thin-scroll ${maxHeightClass} overflow-y-auto border-t border-white/50 px-4 py-4 dark:border-white/10 sm:px-5`}
         >
           {children}
         </div>

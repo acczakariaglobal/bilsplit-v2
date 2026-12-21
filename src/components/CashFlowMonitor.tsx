@@ -308,7 +308,7 @@ export function CashFlowMonitor({
                 endDate: dateRangeMode === 'custom' ? cutoffEndISO : undefined,
               })
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+            className="glass-control inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition dark:text-slate-200 cursor-pointer"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             Export CSV
@@ -318,7 +318,7 @@ export function CashFlowMonitor({
             <button
               type="button"
               onClick={onAutoMatchDeposits}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
+              className="glass-panel-emerald inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:brightness-95 dark:text-emerald-300 cursor-pointer"
             >
               <Sparkles className="h-4 w-4" />
               Auto-Padan ({unmatchedDepositsCount})
@@ -328,7 +328,7 @@ export function CashFlowMonitor({
           <button
             type="button"
             onClick={() => onOpenDepositModal()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
+            className="glass-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             Rekod &amp; Padan Deposit
@@ -343,13 +343,13 @@ export function CashFlowMonitor({
       )}
 
       {/* Filter Bar: Date Range (Preset + Custom Dari-Hingga), Branch, Payment Channel */}
-      <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="glass-panel flex flex-wrap items-center gap-2.5 rounded-2xl p-3.5">
         <select
           value={dateRangeMode}
           onChange={(e) =>
             setDateRangeMode(e.target.value as '7' | '14' | '30' | 'all' | 'custom')
           }
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+          className="glass-control rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:text-slate-200"
         >
           <option value="7">7 Hari Lepas</option>
           <option value="14">14 Hari Lepas</option>
@@ -386,7 +386,7 @@ export function CashFlowMonitor({
         <select
           value={branchFilter}
           onChange={(e) => setBranchFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+          className="glass-control rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:text-slate-200"
         >
           <option value="all">Semua Cawangan</option>
           {state.settings.branches.map((b) => (
@@ -399,7 +399,7 @@ export function CashFlowMonitor({
         <select
           value={channelFilter}
           onChange={(e) => setChannelFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+          className="glass-control rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:text-slate-200"
         >
           <option value="all">Semua Kaedah Bayaran</option>
           {activeChannels.map((ch) => (
@@ -412,7 +412,7 @@ export function CashFlowMonitor({
         <button
           type="button"
           onClick={handleToggleAllSections}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+          className="glass-control ml-auto inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 transition dark:text-slate-200 cursor-pointer"
         >
           {allExpanded ? (
             <>
@@ -430,7 +430,7 @@ export function CashFlowMonitor({
 
       {/* Cash Flow Alerts */}
       {alerts.length > 0 && (
-        <section className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50/60 p-4 dark:border-rose-900/60 dark:bg-rose-950/25">
+        <section className="glass-panel-rose space-y-2 rounded-2xl p-4">
           <div className="flex items-center gap-2 text-xs font-bold tracking-wide text-rose-800 uppercase dark:text-rose-300">
             <AlertOctagon className="h-4 w-4" />
             Amaran Cash Flow ({alerts.length})
@@ -439,10 +439,10 @@ export function CashFlowMonitor({
             {alerts.map((a) => (
               <div
                 key={a.id}
-                className={`flex flex-col gap-2 rounded-xl border px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between ${
+                className={`glass-tile flex flex-col gap-2 rounded-xl px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between ${
                   a.severity === 'critical'
-                    ? 'border-rose-200 bg-white text-rose-950 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-100'
-                    : 'border-amber-200 bg-white text-amber-950 dark:border-amber-900 dark:bg-slate-900 dark:text-amber-100'
+                    ? 'text-rose-950 dark:text-rose-100'
+                    : 'text-amber-950 dark:text-amber-100'
                 }`}
               >
                 <div className="flex items-start gap-2.5">
@@ -477,7 +477,7 @@ export function CashFlowMonitor({
 
       {/* True Cash Position Grid */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="glass-panel rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
             <span>Tunai Premis &amp; Bank</span>
             <Landmark className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -506,10 +506,8 @@ export function CashFlowMonitor({
         </div>
 
         <div
-          className={`rounded-2xl border p-4 shadow-2xs ${
-            position.freeAvailableCash >= 0
-              ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/70 dark:bg-emerald-950/35'
-              : 'border-rose-200 bg-rose-50/70 dark:border-rose-900/70 dark:bg-rose-950/35'
+          className={`rounded-2xl p-4 ${
+            position.freeAvailableCash >= 0 ? 'glass-panel-emerald' : 'glass-panel-rose'
           }`}
         >
           <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 uppercase dark:text-emerald-300">
@@ -524,7 +522,7 @@ export function CashFlowMonitor({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="glass-panel rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
             <span>Jualan Belum Diterima</span>
             <Clock className="h-4 w-4 text-amber-500" />
@@ -554,7 +552,7 @@ export function CashFlowMonitor({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="glass-panel rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
             <span>Komitmen &amp; Supplier</span>
             <CheckCircle2 className="h-4 w-4 text-slate-400" />
@@ -593,7 +591,7 @@ export function CashFlowMonitor({
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
-            <thead className="sticky top-0 z-10 bg-white dark:bg-slate-900">
+            <thead className="glass-thead sticky top-0 z-10">
               <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
                 <th className="py-2.5 pr-3">Saluran</th>
                 <th className="py-2.5 px-2 text-right">Kasar</th>
@@ -680,7 +678,7 @@ export function CashFlowMonitor({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[540px] text-left text-xs">
-              <thead className="sticky top-0 z-10 bg-white dark:bg-slate-900">
+              <thead className="glass-thead sticky top-0 z-10">
                 <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
                   <th className="py-2 pr-3">Tempoh</th>
                   <th className="py-2 px-2 text-right">Kasar</th>
@@ -744,7 +742,7 @@ export function CashFlowMonitor({
               return (
                 <div
                   key={item.line.id}
-                  className="flex flex-col gap-2.5 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"
+                  className="glass-tile flex flex-col gap-2.5 rounded-xl p-3.5 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -873,7 +871,7 @@ export function CashFlowMonitor({
             {filteredDeposits.map((dep) => (
               <div
                 key={dep.id}
-                className="flex flex-col gap-2 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"
+                className="glass-tile flex flex-col gap-2 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1127,7 +1125,7 @@ export function CashFlowMonitor({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-xs">
-            <thead className="sticky top-0 z-10 bg-white dark:bg-slate-900">
+            <thead className="glass-thead sticky top-0 z-10">
               <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
                 <th className="py-2 pr-3">Tarikh (Klik untuk pilih)</th>
                 <th className="py-2 px-2 text-right">Wang Masuk</th>
@@ -1213,7 +1211,7 @@ export function CashFlowMonitor({
       </CollapsibleSection>
 
       {/* Honest API Integration Readiness Note */}
-      <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-100/70 p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
+      <section className="glass-panel flex items-start gap-3 rounded-2xl p-4 text-xs text-slate-600 dark:text-slate-400">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
         <div>
           <p className="font-semibold text-slate-800 dark:text-slate-200">

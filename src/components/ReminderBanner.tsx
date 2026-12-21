@@ -24,29 +24,29 @@ const STYLE_MAP: Record<
   }
 > = {
   overdue: {
-    wrapper: 'border-rose-200 bg-rose-50/80 dark:border-rose-900/70 dark:bg-rose-950/40',
-    badge: 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200',
+    wrapper: 'border-rose-300/60 bg-rose-50/60 backdrop-blur-sm dark:border-rose-500/25 dark:bg-rose-950/35',
+    badge: 'bg-rose-100/80 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200',
     badgeText: 'Overdue',
     icon: AlertOctagon,
     iconClass: 'text-rose-600 dark:text-rose-400',
   },
   ready: {
-    wrapper: 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/70 dark:bg-emerald-950/40',
-    badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200',
+    wrapper: 'border-emerald-300/60 bg-emerald-50/60 backdrop-blur-sm dark:border-emerald-500/25 dark:bg-emerald-950/35',
+    badge: 'bg-emerald-100/80 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200',
     badgeText: '100% Funded',
     icon: CheckCircle2,
     iconClass: 'text-emerald-600 dark:text-emerald-400',
   },
   due_soon: {
-    wrapper: 'border-amber-200 bg-amber-50/80 dark:border-amber-900/70 dark:bg-amber-950/40',
-    badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200',
+    wrapper: 'border-amber-300/60 bg-amber-50/60 backdrop-blur-sm dark:border-amber-500/25 dark:bg-amber-950/35',
+    badge: 'bg-amber-100/80 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200',
     badgeText: 'Due Soon',
     icon: Clock,
     iconClass: 'text-amber-600 dark:text-amber-400',
   },
   behind_pace: {
-    wrapper: 'border-orange-200 bg-orange-50/80 dark:border-orange-900/70 dark:bg-orange-950/40',
-    badge: 'bg-orange-100 text-orange-800 dark:bg-orange-900/60 dark:text-orange-200',
+    wrapper: 'border-orange-300/60 bg-orange-50/60 backdrop-blur-sm dark:border-orange-500/25 dark:bg-orange-950/35',
+    badge: 'bg-orange-100/80 text-orange-800 dark:bg-orange-900/60 dark:text-orange-200',
     badgeText: 'Behind Pace',
     icon: TrendingDown,
     iconClass: 'text-orange-600 dark:text-orange-400',
@@ -56,7 +56,7 @@ const STYLE_MAP: Record<
 export function ReminderBanner({ reminders, onMarkPaid, compact = false }: ReminderBannerProps) {
   if (reminders.length === 0) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/35 dark:text-emerald-200">
+      <div className="glass-panel-emerald flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-emerald-900 dark:text-emerald-200">
         <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
         <div>
           <span className="font-semibold">All caught up!</span> No overdue, due-soon, or behind-pace bills right now.
