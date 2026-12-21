@@ -196,18 +196,28 @@ export function downloadPaymentReportCsv(state: AppState): void {
 
 export function buildCashFlowReportCsv(
   state: AppState,
-  filters?: { branch?: string; channel?: string; dateRangeDays?: number },
+  filters?: {
+    branch?: string
+    channel?: string
+    dateRangeDays?: number
+    startDate?: string
+    endDate?: string
+  },
   today: Date = new Date(),
 ): string {
   const branch = filters?.branch ?? 'all'
   const channel = filters?.channel ?? 'all'
   const dateRangeDays = filters?.dateRangeDays ?? 0
 
-  let cutoff = '1970-01-01'
-  if (dateRangeDays > 0) {
+  let cutoffStart = '1970-01-01'
+  let cutoffEnd = '9999-12-31'
+  if (filters?.startDate || filters?.endDate) {
+    cutoffStart = filters.startDate || '1970-01-01'
+    cutoffEnd = filters.endDate || '9999-12-31'
+  } else if (dateRangeDays > 0) {
     const d = new Date(today)
     d.setDate(d.getDate() - dateRangeDays)
-    cutoff = formatDateISO(d)
+    cutoffStart = formatDateISO(d)
   }
 
   const pos = computeCashFlowPosition(state, { branch, today })
@@ -215,7 +225,7 @@ export function buildCashFlowReportCsv(
     (r) => {
       if (branch !== 'all' && r.branch !== branch) return false
       if (channel !== 'all' && r.line.channel !== channel) return false
-      if (r.saleDate < cutoff) return false
+      if (r.saleDate < cutoffStart || r.saleDate > cutoffEnd) return false
       return true
     },
   )
@@ -223,7 +233,7 @@ export function buildCashFlowReportCsv(
   const deposits = state.deposits.filter((d) => {
     if (branch !== 'all' && d.branch !== branch) return false
     if (channel !== 'all' && d.channel !== channel) return false
-    if (d.date < cutoff) return false
+    if (d.date < cutoffStart || d.date > cutoffEnd) return false
     return true
   })
 
@@ -353,7 +363,13 @@ export function buildCashFlowReportCsv(
 
 export function downloadCashFlowReportCsv(
   state: AppState,
-  filters?: { branch?: string; channel?: string; dateRangeDays?: number },
+  filters?: {
+    branch?: string
+    channel?: string
+    dateRangeDays?: number
+    startDate?: string
+    endDate?: string
+  },
 ): void {
   const csv = buildCashFlowReportCsv(state, filters)
   const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' })

@@ -46,6 +46,8 @@ interface CashFlowMonitorProps {
     branch: string
     channel: string
     dateRangeDays: number
+    startDate?: string
+    endDate?: string
   }) => void
   autoMatchMessage?: string
 }
@@ -85,21 +87,39 @@ export function CashFlowMonitor({
 }: CashFlowMonitorProps) {
   const [branchFilter, setBranchFilter] = useState<string>('all')
   const [channelFilter, setChannelFilter] = useState<string>('all')
-  const [dateRangeDays, setDateRangeDays] = useState<number>(30)
+  const [dateRangeMode, setDateRangeMode] = useState<'7' | '14' | '30' | 'all' | 'custom'>('30')
+  const [customStartDate, setCustomStartDate] = useState<string>(() => {
+    const d = new Date()
+    d.setDate(d.getDate() - 14)
+    return formatDateISO(d)
+  })
+  const [customEndDate, setCustomEndDate] = useState<string>(() => formatDateISO())
   const [summaryMode, setSummaryMode] = useState<'daily' | 'weekly'>('daily')
-  const [projectionDays, setProjectionDays] = useState<7 | 14 | 30>(14)
+  const [projectionRangeMode, setProjectionRangeMode] = useState<'7' | '14' | '30' | 'custom'>('14')
   const [projectionStartDate, setProjectionStartDate] = useState<string>(() => formatDateISO())
+  const [projectionEndDate, setProjectionEndDate] = useState<string>(() => {
+    const d = new Date()
+    d.setDate(d.getDate() + 13)
+    return formatDateISO(d)
+  })
   const [selectedProjectionDate, setSelectedProjectionDate] = useState<string | null>(null)
   const [includeSalesForecast, setIncludeSalesForecast] = useState<boolean>(true)
 
   const today = useMemo(() => new Date(), [])
 
-  const cutoffDateISO = useMemo(() => {
-    if (dateRangeDays <= 0) return '1970-01-01'
+  const { cutoffStartISO, cutoffEndISO } = useMemo(() => {
+    if (dateRangeMode === 'custom') {
+      const s = customStartDate || '1970-01-01'
+      const e = customEndDate || '9999-12-31'
+      return s <= e ? { cutoffStartISO: s, cutoffEndISO: e } : { cutoffStartISO: e, cutoffEndISO: s }
+    }
+    if (dateRangeMode === 'all') {
+      return { cutoffStartISO: '1970-01-01', cutoffEndISO: '9999-12-31' }
+    }
     const d = new Date(today)
-    d.setDate(d.getDate() - dateRangeDays)
-    return formatDateISO(d)
-  }, [today, dateRangeDays])
+    d.setDate(d.getDate() - Number(dateRangeMode))
+    return { cutoffStartISO: formatDateISO(d), cutoffEndISO: '9999-12-31' }
+  }, [today, dateRangeMode, customStartDate, customEndDate])
 
   const position = useMemo(
     () => computeCashFlowPosition(state, { branch: branchFilter, today }),
@@ -118,23 +138,39 @@ export function CashFlowMonitor({
 
   const todayISO = useMemo(() => formatDateISO(today), [today])
 
+  const effectiveProjectionDays = useMemo(() => {
+    if (projectionRangeMode !== 'custom') return Number(projectionRangeMode)
+    const s = parseISODate(projectionStartDate || todayISO)
+    const e = parseISODate(projectionEndDate || projectionStartDate || todayISO)
+    const span = diffDays(startOfDay(s), startOfDay(e)) + 1
+    return Math.max(1, Math.min(90, span))
+  }, [projectionRangeMode, projectionStartDate, projectionEndDate, todayISO])
+
   const projection = useMemo(() => {
     const startObj = parseISODate(projectionStartDate || todayISO)
     const offsetFromToday = diffDays(startOfDay(today), startOfDay(startObj))
 
     if (offsetFromToday > 0) {
-      // Simulate continuously from today through (startDate + projectionDays), then slice from startDate
-      const totalDaysNeeded = Math.min(180, offsetFromToday + projectionDays)
+      // Simulate continuously from today through (startDate + effectiveProjectionDays), then slice from startDate
+      const totalDaysNeeded = Math.min(180, offsetFromToday + effectiveProjectionDays)
       const full = buildCashFlowProjection(state, totalDaysNeeded, today, branchFilter, {
         includeSalesForecast,
       })
-      return full.slice(offsetFromToday, offsetFromToday + projectionDays)
+      return full.slice(offsetFromToday, offsetFromToday + effectiveProjectionDays)
     }
 
-    return buildCashFlowProjection(state, projectionDays, startObj, branchFilter, {
+    return buildCashFlowProjection(state, effectiveProjectionDays, startObj, branchFilter, {
       includeSalesForecast,
     })
-  }, [state, projectionDays, projectionStartDate, today, todayISO, branchFilter, includeSalesForecast])
+  }, [
+    state,
+    effectiveProjectionDays,
+    projectionStartDate,
+    today,
+    todayISO,
+    branchFilter,
+    includeSalesForecast,
+  ])
 
   const selectedProjectionRow = useMemo(() => {
     if (!selectedProjectionDate) return null
@@ -150,10 +186,10 @@ export function CashFlowMonitor({
     return allReceivables.filter((r) => {
       if (branchFilter !== 'all' && r.branch !== branchFilter) return false
       if (channelFilter !== 'all' && r.line.channel !== channelFilter) return false
-      if (r.saleDate < cutoffDateISO) return false
+      if (r.saleDate < cutoffStartISO || r.saleDate > cutoffEndISO) return false
       return true
     })
-  }, [allReceivables, branchFilter, channelFilter, cutoffDateISO])
+  }, [allReceivables, branchFilter, channelFilter, cutoffStartISO, cutoffEndISO])
 
   const activeChannels = useMemo(
     () => getActiveChannels(state.settings.settlementRules),
@@ -169,10 +205,10 @@ export function CashFlowMonitor({
     return state.deposits.filter((d) => {
       if (branchFilter !== 'all' && d.branch !== branchFilter) return false
       if (channelFilter !== 'all' && d.channel !== channelFilter) return false
-      if (d.date < cutoffDateISO) return false
+      if (d.date < cutoffStartISO || d.date > cutoffEndISO) return false
       return true
     })
-  }, [state.deposits, branchFilter, channelFilter, cutoffDateISO])
+  }, [state.deposits, branchFilter, channelFilter, cutoffStartISO, cutoffEndISO])
 
   // Daily or Weekly grouping by date/week
   const periodSummary = useMemo(() => {
@@ -234,7 +270,12 @@ export function CashFlowMonitor({
               onExportCashFlowCsv({
                 branch: branchFilter,
                 channel: channelFilter,
-                dateRangeDays,
+                dateRangeDays:
+                  dateRangeMode === 'all' || dateRangeMode === 'custom'
+                    ? 0
+                    : Number(dateRangeMode),
+                startDate: dateRangeMode === 'custom' ? cutoffStartISO : undefined,
+                endDate: dateRangeMode === 'custom' ? cutoffEndISO : undefined,
               })
             }
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
@@ -271,18 +312,46 @@ export function CashFlowMonitor({
         </div>
       )}
 
-      {/* Filter Bar: Date, Branch, Payment Channel */}
+      {/* Filter Bar: Date Range (Preset + Custom Dari-Hingga), Branch, Payment Channel */}
       <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <select
-          value={dateRangeDays}
-          onChange={(e) => setDateRangeDays(Number(e.target.value))}
+          value={dateRangeMode}
+          onChange={(e) =>
+            setDateRangeMode(e.target.value as '7' | '14' | '30' | 'all' | 'custom')
+          }
           className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
         >
-          <option value={7}>7 Hari Lepas</option>
-          <option value={14}>14 Hari Lepas</option>
-          <option value={30}>30 Hari Lepas</option>
-          <option value={0}>Semua Tarikh</option>
+          <option value="7">7 Hari Lepas</option>
+          <option value="14">14 Hari Lepas</option>
+          <option value="30">30 Hari Lepas</option>
+          <option value="all">Semua Tarikh</option>
+          <option value="custom">Pilih Julat Tarikh...</option>
         </select>
+
+        {dateRangeMode === 'custom' && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/60 px-2.5 py-1 dark:border-emerald-900/70 dark:bg-emerald-950/35">
+            <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+              Dari
+            </span>
+            <input
+              type="date"
+              value={customStartDate}
+              onChange={(e) => setCustomStartDate(e.target.value)}
+              aria-label="Tarikh mula penapis"
+              className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+            <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+              hingga
+            </span>
+            <input
+              type="date"
+              value={customEndDate}
+              onChange={(e) => setCustomEndDate(e.target.value)}
+              aria-label="Tarikh akhir penapis"
+              className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </div>
+        )}
 
         <select
           value={branchFilter}
@@ -784,7 +853,7 @@ export function CashFlowMonitor({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Unjuran Baki Tunai ({projectionDays} Hari dari {projectionStartDate})
+              Unjuran Baki Tunai ({effectiveProjectionDays} Hari dari {projectionStartDate})
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {includeSalesForecast && forecastStats.hasHistory
@@ -793,8 +862,8 @@ export function CashFlowMonitor({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {/* Selected Start Date Picker */}
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 dark:border-slate-700 dark:bg-slate-950">
+            {/* Selected Start Date (and End Date when custom range) Picker */}
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 dark:border-slate-700 dark:bg-slate-950">
               <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <input
                 type="date"
@@ -807,6 +876,19 @@ export function CashFlowMonitor({
                 aria-label="Pilih tarikh mula unjuran"
                 className="bg-transparent text-xs font-semibold text-slate-800 outline-none dark:text-slate-200"
               />
+              {projectionRangeMode === 'custom' && (
+                <>
+                  <span className="text-[11px] text-slate-400">&rarr;</span>
+                  <input
+                    type="date"
+                    value={projectionEndDate}
+                    min={projectionStartDate}
+                    onChange={(e) => setProjectionEndDate(e.target.value || projectionStartDate)}
+                    aria-label="Pilih tarikh akhir unjuran"
+                    className="bg-transparent text-xs font-semibold text-slate-800 outline-none dark:text-slate-200"
+                  />
+                </>
+              )}
               {projectionStartDate !== todayISO && (
                 <button
                   type="button"
@@ -848,18 +930,25 @@ export function CashFlowMonitor({
               </button>
             </div>
             <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
-              {([7, 14, 30] as const).map((d) => (
+              {(
+                [
+                  { id: '7', label: '7H' },
+                  { id: '14', label: '14H' },
+                  { id: '30', label: '30H' },
+                  { id: 'custom', label: 'Julat' },
+                ] as const
+              ).map((opt) => (
                 <button
-                  key={d}
+                  key={opt.id}
                   type="button"
-                  onClick={() => setProjectionDays(d)}
+                  onClick={() => setProjectionRangeMode(opt.id)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                    projectionDays === d
+                    projectionRangeMode === opt.id
                       ? 'bg-emerald-600 text-white'
                       : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
-                  {d} Hari
+                  {opt.label}
                 </button>
               ))}
             </div>
