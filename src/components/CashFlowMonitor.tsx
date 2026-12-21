@@ -10,6 +10,7 @@ import {
   Clock,
   Edit3,
   FileSpreadsheet,
+  FileText,
   History,
   Info,
   Landmark,
@@ -33,6 +34,7 @@ import {
   summarizeByChannel,
 } from '../lib/cashflow'
 import { diffDays, formatDateISO, formatRM, startOfDay } from '../lib/engine'
+import { downloadCashFlowProjectionPdf } from '../lib/export'
 import type { AppState, ReceivableStatus } from '../types'
 
 interface CashFlowMonitorProps {
@@ -104,6 +106,7 @@ export function CashFlowMonitor({
   })
   const [selectedProjectionDate, setSelectedProjectionDate] = useState<string | null>(null)
   const [includeSalesForecast, setIncludeSalesForecast] = useState<boolean>(true)
+  const [exportingProjPdf, setExportingProjPdf] = useState<boolean>(false)
 
   const today = useMemo(() => new Date(), [])
 
@@ -952,6 +955,33 @@ export function CashFlowMonitor({
                 </button>
               ))}
             </div>
+
+            <button
+              type="button"
+              disabled={exportingProjPdf || projection.length === 0}
+              onClick={async () => {
+                if (exportingProjPdf || projection.length === 0) return
+                setExportingProjPdf(true)
+                try {
+                  await downloadCashFlowProjectionPdf({
+                    businessName: state.settings.businessName,
+                    branchLabel: branchFilter === 'all' ? 'Semua Cawangan' : branchFilter,
+                    startDate: projection[0].date,
+                    endDate: projection[projection.length - 1].date,
+                    includeSalesForecast,
+                    forecastStats,
+                    projection,
+                  })
+                } finally {
+                  setExportingProjPdf(false)
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+              title="Muat turun jadual Unjuran Baki Tunai dalam bentuk PDF"
+            >
+              <FileText className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+              {exportingProjPdf ? 'Menjana PDF...' : 'Export PDF'}
+            </button>
           </div>
         </div>
 

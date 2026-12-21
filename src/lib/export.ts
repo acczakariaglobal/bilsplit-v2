@@ -4,6 +4,8 @@ import {
   flattenReceivables,
   getChannelLabel,
   summarizeByChannel,
+  type HistoricalSalesForecast,
+  type ProjectionDay,
 } from './cashflow'
 import {
   PRIORITY_LABEL,
@@ -568,4 +570,205 @@ export async function downloadPaymentReportPdf(state: AppState): Promise<void> {
   }
 
   doc.save(`bilsplit-payment-report-${state.monthKey}.pdf`)
+}
+
+/**
+ * Generates and downloads a formatted PDF report specifically for Unjuran Baki Tunai.
+ */
+export async function downloadCashFlowProjectionPdf(input: {
+  businessName: string
+  branchLabel: string
+  startDate: string
+  endDate: string
+  includeSalesForecast: boolean
+  forecastStats: HistoricalSalesForecast
+  projection: ProjectionDay[]
+}): Promise<void> {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ])
+
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+  const pageWidth = doc.internal.pageSize.getWidth()
+
+  const totalInflow = round2(input.projection.reduce((s, p) => s + p.expectedInflow, 0))
+  const totalOutflow = round2(input.projection.reduce((s, p) => s + p.scheduledOutflow, 0))
+  const lastRow = input.projection[input.projection.length - 1]
+  const endingTotalCash = lastRow ? lastRow.projectedTotalCash : 0
+  const endingFreeCash = lastRow ? lastRow.projectedFreeCash : 0
+
+  // Branded Emerald Header Banner
+  doc.setFillColor(5, 150, 105)
+  doc.rect(0, 0, pageWidth, 28, 'F')
+
+  doc.setTextColor(255, 255, 255)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(16)
+  doc.text('BilSplit — Laporan Unjuran Baki Tunai', 14, 12)
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9.5)
+  const modeLabel =
+    input.includeSalesForecast && input.forecastStats.hasHistory
+      ? `Unjuran Pintar (Hari Biasa ~${formatRM(input.forecastStats.weekdayAvgNet)}/hari · Hujung Minggu ~${formatRM(input.forecastStats.weekendAvgNet)}/hari)`
+      : 'Mod Konservatif (Disahkan Sahaja)'
+  doc.text(
+    `${input.businessName}  •  ${input.branchLabel}  •  Tempoh: ${input.startDate} hingga ${input.endDate} (${input.projection.length} hari)`,
+    14,
+    18.5,
+  )
+
+  doc.setFontSize(8.2)
+  doc.text(`Mod: ${modeLabel}  |  Dijana: ${new Date().toLocaleString('en-MY')}`, 14, 24)
+
+  // KPI Summary Cards
+  const cards = [
+    {
+      label: 'Jumlah Wang Masuk',
+      value: `+${formatRM(totalInflow)}`,
+      sub: 'Dijangka masuk sepanjang tempoh',
+      highlight: 'neutral' as const,
+    },
+    {
+      label: 'Jumlah Komitmen Keluar',
+      value: `-${formatRM(totalOutflow)}`,
+      sub: 'Bil & komitmen dijadualkan',
+      highlight: 'neutral' as const,
+    },
+    {
+      label: 'Unjuran Akhir Tunai + Bank',
+      value: formatRM(endingTotalCash),
+      sub: `Pada ${input.endDate}`,
+      highlight: endingTotalCash < 0 ? ('danger' as const) : ('neutral' as const),
+    },
+    {
+      label: 'Unjuran Akhir Baki Bebas',
+      value: formatRM(endingFreeCash),
+      sub: 'Selepas tolak peruntukan komitmen',
+      highlight: endingFreeCash < 0 ? ('danger' as const) : ('success' as const),
+    },
+  ]
+
+  const marginX = 14
+  const gap = 4
+  const cardWidth = (pageWidth - marginX * 2 - gap * 3) / 4
+  const cardY = 33
+
+  cards.forEach((card, i) => {
+    const x = marginX + i * (cardWidth + gap)
+    if (card.highlight === 'success') {
+      doc.setFillColor(236, 253, 245)
+      doc.setDrawColor(167, 243, 208)
+    } else if (card.highlight === 'danger') {
+      doc.setFillColor(255, 241, 242)
+      doc.setDrawColor(254, 205, 211)
+    } else {
+      doc.setFillColor(248, 250, 252)
+      doc.setDrawColor(226, 232, 240)
+    }
+    doc.roundedRect(x, cardY, cardWidth, 19, 2, 2, 'FD')
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7.2)
+    doc.setTextColor(100, 116, 139)
+    doc.text(card.label.toUpperCase(), x + 3.5, cardY + 5.5)
+
+    doc.setFontSize(11)
+    if (card.highlight === 'danger') {
+      doc.setTextColor(190, 18, 60)
+    } else if (card.highlight === 'success') {
+      doc.setTextColor(6, 78, 59)
+    } else {
+      doc.setTextColor(15, 23, 42)
+    }
+    doc.text(card.value, x + 3.5, cardY + 12)
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(7)
+    doc.setTextColor(100, 116, 139)
+    doc.text(card.sub, x + 3.5, cardY + 16.5)
+  })
+
+  // Projection Table
+  autoTable(doc, {
+    startY: 57,
+    head: [
+      [
+        'Tarikh',
+        'Wang Masuk',
+        'Komitmen Keluar',
+        'Aliran Bersih',
+        'Unjuran Tunai + Bank',
+        'Unjuran Baki Bebas',
+        'Butiran Aliran',
+      ],
+    ],
+    body:
+      input.projection.length > 0
+        ? input.projection.map((p) => [
+            p.date,
+            p.expectedInflow > 0 ? `+${formatRM(p.expectedInflow)}` : '-',
+            p.scheduledOutflow > 0 ? `-${formatRM(p.scheduledOutflow)}` : '-',
+            p.netChange > 0
+              ? `+${formatRM(p.netChange)}`
+              : p.netChange < 0
+                ? `-${formatRM(Math.abs(p.netChange))}`
+                : '-',
+            formatRM(p.projectedTotalCash),
+            formatRM(p.projectedFreeCash),
+            [...p.inflowNotes, ...p.outflowNotes].join(' · ') || '-',
+          ])
+        : [['Tiada data unjuran', '-', '-', '-', '-', '-', '-']],
+    theme: 'grid',
+    headStyles: { fillColor: [15, 23, 42], textColor: 255, fontSize: 8, fontStyle: 'bold' },
+    bodyStyles: { fontSize: 7.6, textColor: [30, 41, 59], valign: 'top' },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    columnStyles: {
+      0: { cellWidth: 23, fontStyle: 'bold' },
+      1: { cellWidth: 28, halign: 'right' },
+      2: { cellWidth: 28, halign: 'right' },
+      3: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
+      4: { cellWidth: 33, halign: 'right', fontStyle: 'bold' },
+      5: { cellWidth: 33, halign: 'right', fontStyle: 'bold' },
+      6: { cellWidth: 'auto' },
+    },
+    styles: { cellPadding: 2.2 },
+    didParseCell(data) {
+      if (data.section !== 'body') return
+      const row = input.projection[data.row.index]
+      if (!row) return
+      if (row.projectedTotalCash < 0 || row.projectedFreeCash < 0) {
+        data.cell.styles.fillColor = [255, 241, 242]
+        data.cell.styles.textColor = [159, 18, 57]
+      } else if (data.column.index === 1 && row.expectedInflow > 0) {
+        data.cell.styles.textColor = [5, 150, 105]
+      } else if (data.column.index === 2 && row.scheduledOutflow > 0) {
+        data.cell.styles.textColor = [190, 18, 60]
+      } else if (data.column.index === 3) {
+        data.cell.styles.textColor =
+          row.netChange > 0 ? [5, 150, 105] : row.netChange < 0 ? [190, 18, 60] : [148, 163, 184]
+      }
+    },
+  })
+
+  // Footer page numbers
+  const totalPages = doc.getNumberOfPages()
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p)
+    const pageHeight = doc.internal.pageSize.getHeight()
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(8)
+    doc.setTextColor(148, 163, 184)
+    doc.text(
+      `BilSplit Unjuran Baki Tunai • ${input.businessName} (${input.branchLabel})`,
+      14,
+      pageHeight - 7,
+    )
+    doc.text(`Halaman ${p} daripada ${totalPages}`, pageWidth - 14, pageHeight - 7, {
+      align: 'right',
+    })
+  }
+
+  doc.save(`bilsplit-unjuran-tunai-${input.startDate}.pdf`)
 }
