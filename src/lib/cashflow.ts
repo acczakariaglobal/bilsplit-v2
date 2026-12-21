@@ -122,6 +122,10 @@ export function buildPaymentLine(
     grossAmount: number
     feeAmount?: number
     refundAmount?: number
+    netExpectedAmount?: number | null
+    expectedSettlementDate?: string
+    isOfficialFee?: boolean
+    settlementRef?: string
   },
   saleDateISO: string,
   rules: Record<PaymentChannel, SettlementRule>,
@@ -134,25 +138,161 @@ export function buildPaymentLine(
     defaultFeePercent: 0,
   }
   const gross = Math.max(0, round2(input.grossAmount))
-  const fee = Math.max(0, round2(input.feeAmount ?? 0))
   const refund = Math.max(0, round2(input.refundAmount ?? 0))
-  const net = Math.max(0, round2(gross - fee - refund))
-  const expectedSettlementDate = computeExpectedSettlementDate(saleDateISO, rule)
+  const expectedSettlementDate =
+    input.expectedSettlementDate?.trim() || computeExpectedSettlementDate(saleDateISO, rule)
 
-  // DuitNow QR (or any 0-day instant channel) is received immediately into bank
   const isInstant = rule.days === 0
+
+  // If netExpectedAmount is explicitly null -> user left it blank (unconfirmed; never fabricate!)
+  if (input.netExpectedAmount === null && !isInstant) {
+    return {
+      id: generateId('pay'),
+      channel: input.channel,
+      grossAmount: gross,
+      feeAmount: 0,
+      refundAmount: refund,
+      netExpectedAmount: 0,
+      netExpectedConfirmed: false,
+      isOfficialFee: false,
+      expectedSettlementDate,
+      status: 'unconfirmed',
+      receivedAmount: 0,
+      settlementRef: input.settlementRef?.trim() || undefined,
+      varianceAmount: 0,
+      expectedHistory: [],
+    }
+  }
+
+  let net: number
+  let impliedFee: number
+  if (typeof input.netExpectedAmount === 'number') {
+    net = Math.max(0, round2(input.netExpectedAmount))
+    impliedFee = Math.max(0, round2(gross - net - refund))
+  } else {
+    const fee = Math.max(0, round2(input.feeAmount ?? 0))
+    net = Math.max(0, round2(gross - fee - refund))
+    impliedFee = fee
+  }
+
   return {
     id: generateId('pay'),
     channel: input.channel,
     grossAmount: gross,
-    feeAmount: fee,
+    feeAmount: impliedFee,
     refundAmount: refund,
     netExpectedAmount: net,
+    netExpectedConfirmed: true,
+    isOfficialFee: Boolean(input.isOfficialFee),
     expectedSettlementDate,
     status: isInstant ? 'received' : 'expected',
     receivedAmount: isInstant ? net : 0,
     receivedDate: isInstant ? saleDateISO : undefined,
+    settlementRef: input.settlementRef?.trim() || undefined,
     varianceAmount: 0,
+    expectedHistory: [],
+  }
+}
+
+export function getImpliedDeduction(line: SalePaymentLine): number | null {
+  if (line.netExpectedConfirmed === false) return null
+  return round2(line.grossAmount - line.netExpectedAmount)
+}
+
+/**
+ * Updates a payment line's expected net amount (before payment is received) and logs the change in expectedHistory.
+ */
+export function updatePaymentLineExpectedNet(
+  state: AppState,
+  input: {
+    lineId: string
+    newNetExpectedAmount: number | null // null = mark unconfirmed
+    expectedSettlementDate?: string
+    settlementRef?: string
+    isOfficialFee?: boolean
+    reason?: string
+  },
+): AppState {
+  const nowIso = new Date().toISOString()
+
+  const nextSales = state.sales.map((sale) => {
+    if (!sale.paymentLines) return sale
+    let touched = false
+    const nextLines = sale.paymentLines.map((line) => {
+      if (line.id !== input.lineId) return line
+      if (line.status === 'received' || line.depositId) return line
+      touched = true
+
+      const prevAmount = line.netExpectedConfirmed === false ? null : line.netExpectedAmount
+      const nextAmount =
+        input.newNetExpectedAmount === null
+          ? null
+          : Math.max(0, round2(input.newNetExpectedAmount))
+
+      const history = [...(line.expectedHistory ?? [])]
+      if (prevAmount !== nextAmount) {
+        history.push({
+          previousAmount: prevAmount,
+          newAmount: nextAmount,
+          changedAt: nowIso,
+          reason: input.reason?.trim() || undefined,
+        })
+      }
+
+      const nextExpectedDate = input.expectedSettlementDate?.trim() || line.expectedSettlementDate
+      const nextRef =
+        input.settlementRef !== undefined ? input.settlementRef.trim() || undefined : line.settlementRef
+
+      if (nextAmount === null) {
+        return {
+          ...line,
+          netExpectedAmount: 0,
+          netExpectedConfirmed: false,
+          feeAmount: 0,
+          isOfficialFee: false,
+          expectedSettlementDate: nextExpectedDate,
+          settlementRef: nextRef,
+          status: 'unconfirmed' as ReceivableStatus,
+          expectedHistory: history,
+        }
+      }
+
+      const impliedDeduction = Math.max(0, round2(line.grossAmount - nextAmount - line.refundAmount))
+      return {
+        ...line,
+        netExpectedAmount: nextAmount,
+        netExpectedConfirmed: true,
+        feeAmount: impliedDeduction,
+        isOfficialFee:
+          input.isOfficialFee !== undefined ? input.isOfficialFee : Boolean(line.isOfficialFee),
+        expectedSettlementDate: nextExpectedDate,
+        settlementRef: nextRef,
+        status: 'expected' as ReceivableStatus,
+        expectedHistory: history,
+      }
+    })
+
+    if (!touched) return sale
+    const nextNetTotal = round2(
+      nextLines.reduce(
+        (s, l) => s + (l.netExpectedConfirmed === false ? 0 : l.netExpectedAmount),
+        0,
+      ),
+    )
+    const nextFeesTotal = round2(
+      nextLines.reduce((s, l) => s + (l.netExpectedConfirmed === false ? 0 : l.feeAmount), 0),
+    )
+    return {
+      ...sale,
+      amount: nextNetTotal,
+      totalFees: nextFeesTotal,
+      paymentLines: nextLines,
+    }
+  })
+
+  return {
+    ...state,
+    sales: nextSales,
   }
 }
 
@@ -189,6 +329,7 @@ export function getEffectiveReceivableStatus(
 ): ReceivableStatus {
   if (line.status === 'needs_review') return 'needs_review'
   if (line.status === 'received') return 'received'
+  if (line.status === 'unconfirmed' || line.netExpectedConfirmed === false) return 'unconfirmed'
   const expectedDate = parseISODate(line.expectedSettlementDate)
   if (diffDays(startOfDay(today), expectedDate) < 0) {
     return 'overdue'
@@ -239,7 +380,9 @@ export interface CashFlowPosition {
   totalCashAndBank: number // Tunai di premis + baki bank
   salesReceivedToBank: number // Wang jualan sudah masuk bank
   cashPendingBankIn: number // Tunai di premis belum dimasukkan ke bank
-  salesUnreceivedInTransit: number // Kad & delivery app belum diterima dari penyedia
+  salesUnreceivedInTransit: number // Kad & delivery app belum diterima dari penyedia (disahkan)
+  unconfirmedReceivablesCount: number // Bilangan transaksi belum disahkan jumlah bersih dijangka
+  unconfirmedGrossAmount: number // Jumlah kasar transaksi yang belum disahkan jumlah bersihnya
   totalUnreceivedAll: number // Cash belum bank-in + kad/delivery belum diterima
   commitmentsPaid: number // Supplier & komitmen sudah dibayar
   commitmentsAllocatedUnpaid: number // Sudah diperuntukkan tetapi belum dibayar
@@ -275,6 +418,8 @@ export function computeCashFlowPosition(
   let salesReceivedToBank = 0
   let cashPendingBankIn = 0
   let salesUnreceivedInTransit = 0
+  let unconfirmedReceivablesCount = 0
+  let unconfirmedGrossAmount = 0
   let overdueReceivablesAmount = 0
   let varianceReceivablesAmount = 0
 
@@ -282,6 +427,10 @@ export function computeCashFlowPosition(
     const { line, effectiveStatus } = item
     if (effectiveStatus === 'received' || (line.status === 'needs_review' && line.receivedAmount > 0)) {
       salesReceivedToBank = round2(salesReceivedToBank + line.receivedAmount)
+    } else if (effectiveStatus === 'unconfirmed') {
+      // Never fabricate expected net or include in available cash
+      unconfirmedReceivablesCount += 1
+      unconfirmedGrossAmount = round2(unconfirmedGrossAmount + line.grossAmount)
     } else if (line.channel === 'cash') {
       // Cash is physically at the restaurant premise until banked-in
       cashPendingBankIn = round2(cashPendingBankIn + line.netExpectedAmount)
@@ -344,6 +493,8 @@ export function computeCashFlowPosition(
     salesReceivedToBank: round2(salesReceivedToBank + unmatchedDepositsTotal),
     cashPendingBankIn,
     salesUnreceivedInTransit,
+    unconfirmedReceivablesCount,
+    unconfirmedGrossAmount,
     totalUnreceivedAll: round2(cashPendingBankIn + salesUnreceivedInTransit),
     commitmentsPaid,
     commitmentsAllocatedUnpaid,
@@ -486,6 +637,7 @@ export function buildCashFlowProjection(
   const receivables = flattenReceivables(sales, state.settings.settlementRules, today).filter(
     (r) =>
       r.effectiveStatus !== 'received' &&
+      r.effectiveStatus !== 'unconfirmed' &&
       r.line.status !== 'needs_review' &&
       r.line.channel !== 'cash', // cash is already in totalCashAndBank (premise)
   )
@@ -721,6 +873,7 @@ export function recordAndMatchDeposit(
   let expectedMatchedAmount = 0
 
   // Validate no double-matching
+  let hasUnconfirmedLine = false
   for (const sale of state.sales) {
     const lines = getNormalizedPaymentLines(sale, state.settings.settlementRules)
     for (const line of lines) {
@@ -733,16 +886,23 @@ export function recordAndMatchDeposit(
           }
         }
         matchedSaleIds.add(sale.id)
-        expectedMatchedAmount = round2(expectedMatchedAmount + line.netExpectedAmount)
+        if (line.netExpectedConfirmed === false) {
+          hasUnconfirmedLine = true
+        } else {
+          expectedMatchedAmount = round2(expectedMatchedAmount + line.netExpectedAmount)
+        }
       }
     }
   }
 
   const depositId = generateId('dep')
   const amountReceived = Math.max(0, round2(input.amountReceived))
+  // If all matched lines were unconfirmed, confirming deposit sets actual received without false variance
   const varianceAmount =
-    lineIdSet.size > 0 ? round2(amountReceived - expectedMatchedAmount) : 0
-  const hasVariance = lineIdSet.size > 0 && Math.abs(varianceAmount) > 0.01
+    lineIdSet.size > 0 && !hasUnconfirmedLine
+      ? round2(amountReceived - expectedMatchedAmount)
+      : 0
+  const hasVariance = lineIdSet.size > 0 && !hasUnconfirmedLine && Math.abs(varianceAmount) > 0.01
 
   const deposit: DepositRecord = {
     id: depositId,
@@ -776,7 +936,10 @@ export function recordAndMatchDeposit(
       }
     }
 
-    if (varianceAmount >= 0) {
+    if (hasUnconfirmedLine && matchedList.length === 1) {
+      const onlyId = matchedList[0]
+      receivedByLineId.set(onlyId, { received: amountReceived, variance: 0 })
+    } else if (varianceAmount >= 0) {
       const lastId = matchedList[matchedList.length - 1]
       for (const id of matchedList) {
         const exp = lineExpected.get(id) ?? 0
@@ -804,10 +967,18 @@ export function recordAndMatchDeposit(
       touched = true
       return {
         ...line,
+        netExpectedAmount:
+          line.netExpectedConfirmed === false ? dist.received : line.netExpectedAmount,
+        netExpectedConfirmed: true,
+        feeAmount:
+          line.netExpectedConfirmed === false
+            ? Math.max(0, round2(line.grossAmount - dist.received - line.refundAmount))
+            : line.feeAmount,
         status: (hasVariance ? 'needs_review' : 'received') as ReceivableStatus,
         receivedAmount: dist.received,
         receivedDate: input.date,
         depositId,
+        settlementRef: cleanRef || line.settlementRef,
         varianceAmount: dist.variance,
         reviewNote: hasVariance
           ? `Perbezaan ${formatRM(varianceAmount)} pada deposit ${cleanRef || input.date}`

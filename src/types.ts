@@ -6,7 +6,14 @@ export type BuiltInPaymentChannel = 'cash' | 'duitnow_qr' | 'card' | 'delivery_a
 
 export type PaymentChannel = string
 
-export type ReceivableStatus = 'expected' | 'received' | 'overdue' | 'needs_review'
+export type ReceivableStatus = 'unconfirmed' | 'expected' | 'received' | 'overdue' | 'needs_review'
+
+export interface NetExpectedHistoryEntry {
+  previousAmount: number | null
+  newAmount: number | null
+  changedAt: string
+  reason?: string
+}
 
 export interface SettlementRule {
   channel: PaymentChannel
@@ -24,13 +31,17 @@ export interface SalePaymentLine {
   feeAmount: number
   refundAmount: number
   netExpectedAmount: number
+  netExpectedConfirmed?: boolean // false = belum disahkan (dibiarkan kosong, tidak direka)
+  isOfficialFee?: boolean // false/undefined = anggaran potongan tersirat (gross - netExpected)
   expectedSettlementDate: string // YYYY-MM-DD
   status: ReceivableStatus
   receivedAmount: number
   receivedDate?: string
   depositId?: string
+  settlementRef?: string
   varianceAmount: number
   reviewNote?: string
+  expectedHistory?: NetExpectedHistoryEntry[]
 }
 
 export interface DepositRecord {

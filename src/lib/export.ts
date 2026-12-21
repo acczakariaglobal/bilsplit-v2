@@ -280,33 +280,39 @@ export function buildCashFlowReportCsv(
   lines.push(toCsvRow(['JEJAK WANG MASUK']))
   lines.push(
     toCsvRow([
-      'Tarikh Jualan',
+      'Tarikh Transaksi',
       'Cawangan',
       'Saluran',
       'Kasar (RM)',
-      'Caj (RM)',
-      'Refund (RM)',
+      'Anggaran Potongan / Caj (RM)',
+      'Jenis Potongan',
       'Bersih Dijangka (RM)',
-      'Tarikh Dijangka',
+      'Tarikh Deposit Dijangka',
+      'Tarikh Deposit Sebenar',
       'Status',
       'Diterima (RM)',
       'Beza (RM)',
+      'Rujukan Penyelesaian',
     ]),
   )
   for (const item of receivables) {
+    const isUnconfirmed = item.line.netExpectedConfirmed === false
+    const implied = isUnconfirmed ? 0 : round2(item.line.grossAmount - item.line.netExpectedAmount)
     lines.push(
       toCsvRow([
         item.saleDate,
         item.branch,
         getChannelLabel(item.line.channel, state.settings.settlementRules),
         item.line.grossAmount.toFixed(2),
-        item.line.feeAmount.toFixed(2),
-        item.line.refundAmount.toFixed(2),
-        item.line.netExpectedAmount.toFixed(2),
+        isUnconfirmed ? '-' : implied.toFixed(2),
+        isUnconfirmed ? 'Belum disahkan' : item.line.isOfficialFee ? 'Caj rasmi' : 'Anggaran potongan',
+        isUnconfirmed ? 'Belum disahkan' : item.line.netExpectedAmount.toFixed(2),
         item.line.expectedSettlementDate,
+        item.line.receivedDate ?? '-',
         item.effectiveStatus,
         item.line.receivedAmount.toFixed(2),
         item.line.varianceAmount.toFixed(2),
+        item.line.settlementRef ?? '-',
       ]),
     )
   }

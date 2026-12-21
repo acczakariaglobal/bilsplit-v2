@@ -37,6 +37,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BillModal } from './components/BillModal'
 import { CashFlowMonitor } from './components/CashFlowMonitor'
 import { DepositModal } from './components/DepositModal'
+import { EditExpectedNetModal } from './components/EditExpectedNetModal'
 import { HealthyAllocationAdvisor } from './components/HealthyAllocationAdvisor'
 import { LogSaleModal } from './components/LogSaleModal'
 import { PostSaleSummaryModal } from './components/PostSaleSummaryModal'
@@ -55,6 +56,7 @@ import {
   recordAndMatchDeposit,
   removeDeposit,
   renameBranch,
+  updatePaymentLineExpectedNet,
 } from './lib/cashflow'
 import {
   PRIORITY_LABEL,
@@ -131,6 +133,7 @@ export default function App() {
   const [exportingPdf, setExportingPdf] = useState(false)
   const [depositModalOpen, setDepositModalOpen] = useState(false)
   const [preselectedLineId, setPreselectedLineId] = useState<string | undefined>(undefined)
+  const [editingReceivableLineId, setEditingReceivableLineId] = useState<string | null>(null)
   const [autoMatchMessage, setAutoMatchMessage] = useState<string>('')
   const [newBranchName, setNewBranchName] = useState<string>('')
   const [editingBranch, setEditingBranch] = useState<string | null>(null)
@@ -360,14 +363,30 @@ export default function App() {
     paymentInputs: Array<{
       channel: PaymentChannel
       grossAmount: number
-      feeAmount: number
-      refundAmount: number
+      feeAmount?: number
+      refundAmount?: number
+      netExpectedAmount?: number | null
+      expectedSettlementDate?: string
+      isOfficialFee?: boolean
+      settlementRef?: string
     }>
   }) => {
     const { nextState, sale } = applyDailySale(state, input)
     setState(nextState)
     setLogSaleOpen(false)
     setRecentSale(sale)
+  }
+
+  const handleSaveExpectedNet = (input: {
+    lineId: string
+    newNetExpectedAmount: number | null
+    expectedSettlementDate: string
+    settlementRef: string
+    isOfficialFee: boolean
+    reason: string
+  }) => {
+    setState((prev) => updatePaymentLineExpectedNet(prev, input))
+    setEditingReceivableLineId(null)
   }
 
   const handleRecordDeposit = (input: {
@@ -935,6 +954,7 @@ export default function App() {
               setPreselectedLineId(lineId)
               setDepositModalOpen(true)
             }}
+            onEditExpectedNet={(lineId) => setEditingReceivableLineId(lineId)}
             onQuickConfirmReceived={handleQuickConfirmReceived}
             onDeleteDeposit={handleDeleteDeposit}
             onAutoMatchDeposits={handleAutoMatchDeposits}
@@ -1993,6 +2013,19 @@ export default function App() {
           onSubmit={handleRecordDeposit}
         />
       )}
+
+      {editingReceivableLineId && (() => {
+        const targetRec = pendingReceivables.find((r) => r.line.id === editingReceivableLineId)
+        if (!targetRec) return null
+        return (
+          <EditExpectedNetModal
+            receivable={targetRec}
+            settlementRules={state.settings.settlementRules}
+            onClose={() => setEditingReceivableLineId(null)}
+            onSave={handleSaveExpectedNet}
+          />
+        )
+      })()}
 
       {recentSale && (
         <PostSaleSummaryModal

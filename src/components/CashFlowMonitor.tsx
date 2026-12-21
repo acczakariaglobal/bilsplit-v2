@@ -7,7 +7,9 @@ import {
   Building,
   CheckCircle2,
   Clock,
+  Edit3,
   FileSpreadsheet,
+  History,
   Info,
   Landmark,
   Link2,
@@ -25,6 +27,7 @@ import {
   flattenReceivables,
   getActiveChannels,
   getChannelLabel,
+  getImpliedDeduction,
   summarizeByChannel,
 } from '../lib/cashflow'
 import { formatDateISO, formatRM } from '../lib/engine'
@@ -33,6 +36,7 @@ import type { AppState, ReceivableStatus } from '../types'
 interface CashFlowMonitorProps {
   state: AppState
   onOpenDepositModal: (preselectedLineId?: string) => void
+  onEditExpectedNet: (lineId: string) => void
   onQuickConfirmReceived: (lineId: string) => void
   onDeleteDeposit: (depositId: string) => void
   onAutoMatchDeposits: () => void
@@ -45,6 +49,10 @@ interface CashFlowMonitorProps {
 }
 
 const STATUS_STYLE: Record<ReceivableStatus, { label: string; cls: string }> = {
+  unconfirmed: {
+    label: 'Belum Disahkan',
+    cls: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
+  },
   received: {
     label: 'Telah Diterima',
     cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300',
@@ -66,6 +74,7 @@ const STATUS_STYLE: Record<ReceivableStatus, { label: string; cls: string }> = {
 export function CashFlowMonitor({
   state,
   onOpenDepositModal,
+  onEditExpectedNet,
   onQuickConfirmReceived,
   onDeleteDeposit,
   onAutoMatchDeposits,
@@ -385,6 +394,12 @@ export function CashFlowMonitor({
                 {formatRM(position.cashPendingBankIn)}
               </strong>
             </div>
+            {position.unconfirmedReceivablesCount > 0 && (
+              <div className="flex justify-between text-amber-700 dark:text-amber-300">
+                <span>Belum disahkan ({position.unconfirmedReceivablesCount}):</span>
+                <strong>Kasar {formatRM(position.unconfirmedGrossAmount)}</strong>
+              </div>
+            )}
           </div>
         </div>
 
@@ -562,8 +577,13 @@ export function CashFlowMonitor({
           <div className="space-y-2.5">
             {filteredReceivables.map((item) => {
               const st = STATUS_STYLE[item.effectiveStatus]
+              const isUnconfirmed = item.effectiveStatus === 'unconfirmed'
               const isPending =
-                item.effectiveStatus === 'expected' || item.effectiveStatus === 'overdue'
+                item.effectiveStatus === 'expected' ||
+                item.effectiveStatus === 'overdue' ||
+                isUnconfirmed
+              const implied = getImpliedDeduction(item.line)
+              const historyCount = item.line.expectedHistory?.length ?? 0
               return (
                 <div
                   key={item.line.id}
@@ -578,15 +598,28 @@ export function CashFlowMonitor({
                         {st.label}
                       </span>
                       <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {item.branch} &middot; Jualan {item.saleDate}
+                        {item.branch} &middot; Transaksi {item.saleDate}
                       </span>
+                      {item.line.settlementRef && (
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          Ruj: {item.line.settlementRef}
+                        </span>
+                      )}
+                      {historyCount > 0 && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                          <History className="h-2.5 w-2.5" />
+                          {historyCount} suntingan
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                       Kasar {formatRM(item.line.grossAmount)}
-                      {item.line.feeAmount > 0 ? ` · Caj -${formatRM(item.line.feeAmount)}` : ''}
-                      {item.line.refundAmount > 0 ? ` · Refund -${formatRM(item.line.refundAmount)}` : ''}
+                      {implied !== null && implied > 0
+                        ? ` · ${item.line.isOfficialFee ? 'Caj rasmi' : 'Anggaran potongan'} -${formatRM(implied)}`
+                        : ''}
                       {' · '}
-                      <strong>Dijangka masuk: {item.line.expectedSettlementDate}</strong>
+                      <strong>Dijangka: {item.line.expectedSettlementDate}</strong>
+                      {item.line.receivedDate ? ` · Sebenar: ${item.line.receivedDate}` : ''}
                     </p>
                     {item.line.reviewNote && (
                       <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
@@ -595,14 +628,19 @@ export function CashFlowMonitor({
                     )}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <div className="text-right tabular-nums">
                       <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                        {formatRM(item.line.netExpectedAmount)}
+                        {isUnconfirmed ? 'Belum disahkan' : formatRM(item.line.netExpectedAmount)}
                       </p>
                       {item.line.status === 'received' && item.line.receivedDate && (
                         <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                          Masuk {item.line.receivedDate}
+                          Diterima {formatRM(item.line.receivedAmount)}
+                        </p>
+                      )}
+                      {item.line.status === 'needs_review' && (
+                        <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                          Diterima {formatRM(item.line.receivedAmount)} (Beza {formatRM(item.line.varianceAmount)})
                         </p>
                       )}
                     </div>
@@ -610,12 +648,23 @@ export function CashFlowMonitor({
                       <>
                         <button
                           type="button"
-                          onClick={() => onQuickConfirmReceived(item.line.id)}
-                          className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
-                          title="Sahkan diterima tepat seperti jumlah dijangka"
+                          onClick={() => onEditExpectedNet(item.line.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                          title="Kemas kini jumlah bersih dijangka & lihat sejarah perubahan"
                         >
-                          Sahkan
+                          <Edit3 className="h-3.5 w-3.5" />
+                          {isUnconfirmed ? 'Isi Bersih' : 'Edit'}
                         </button>
+                        {!isUnconfirmed && (
+                          <button
+                            type="button"
+                            onClick={() => onQuickConfirmReceived(item.line.id)}
+                            className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                            title="Sahkan diterima tepat seperti jumlah dijangka"
+                          >
+                            Sahkan
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onOpenDepositModal(item.line.id)}

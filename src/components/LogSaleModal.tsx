@@ -13,7 +13,7 @@ interface LogSaleModalProps {
   branches: string[]
   defaultBranch: string
   defaultAllocationPercent: number
-  settlementRules: Record<PaymentChannel, SettlementRule>
+  settlementRules: Record<string, SettlementRule>
   onClose: () => void
   onSubmit: (data: {
     amount: number
@@ -24,17 +24,23 @@ interface LogSaleModalProps {
     paymentInputs: Array<{
       channel: PaymentChannel
       grossAmount: number
-      feeAmount: number
-      refundAmount: number
+      feeAmount?: number
+      refundAmount?: number
+      netExpectedAmount?: number | null
+      expectedSettlementDate?: string
+      isOfficialFee?: boolean
+      settlementRef?: string
     }>
   }) => void
 }
 
 interface ChannelDraft {
   gross: string
-  fee: string
+  netExpected: string // Blank for delayed channels = Belum Disahkan (never fabricated!)
   refund: string
-  feeTouched: boolean
+  expectedDate: string
+  settlementRef: string
+  isOfficialFee: boolean
 }
 
 export function LogSaleModal({
@@ -50,7 +56,7 @@ export function LogSaleModal({
   const [branch, setBranch] = useState(defaultBranch || branches[0] || 'Main Outlet')
   const [note, setNote] = useState('')
   const [allocationPercent, setAllocationPercent] = useState(defaultAllocationPercent)
-  const [showAdvancedFees, setShowAdvancedFees] = useState(false)
+  const [showDetails, setShowDetails] = useState(false)
   const [error, setError] = useState('')
 
   const activeChannels = useMemo(
@@ -61,70 +67,112 @@ export function LogSaleModal({
   const [drafts, setDrafts] = useState<Record<string, ChannelDraft>>(() => {
     const initial: Record<string, ChannelDraft> = {}
     for (const ch of getActiveChannels(settlementRules)) {
-      initial[ch] = { gross: '', fee: '', refund: '', feeTouched: false }
+      initial[ch] = {
+        gross: '',
+        netExpected: '',
+        refund: '',
+        expectedDate: '',
+        settlementRef: '',
+        isOfficialFee: false,
+      }
     }
     return initial
   })
 
   const updateChannel = (
     channel: PaymentChannel,
-    field: 'gross' | 'fee' | 'refund',
-    value: string,
+    field: keyof ChannelDraft,
+    value: string | boolean,
   ) => {
     setError('')
     setDrafts((prev) => {
-      const current = prev[channel] ?? { gross: '', fee: '', refund: '', feeTouched: false }
-      const next = { ...current, [field]: value }
-      if (field === 'gross' && !current.feeTouched) {
-        const g = Number(value) || 0
-        const defaultPct = settlementRules[channel]?.defaultFeePercent ?? 0
-        next.fee = g > 0 && defaultPct > 0 ? String(round2((g * defaultPct) / 100)) : ''
+      const current = prev[channel] ?? {
+        gross: '',
+        netExpected: '',
+        refund: '',
+        expectedDate: '',
+        settlementRef: '',
+        isOfficialFee: false,
       }
-      if (field === 'fee') {
-        next.feeTouched = true
-      }
-      return { ...prev, [channel]: next }
+      return { ...prev, [channel]: { ...current, [field]: value } }
     })
   }
 
   const parsedLines = useMemo(() => {
     return activeChannels.map((channel) => {
-      const d = drafts[channel] ?? { gross: '', fee: '', refund: '', feeTouched: false }
+      const rule = settlementRules[channel]
+      const d = drafts[channel] ?? {
+        gross: '',
+        netExpected: '',
+        refund: '',
+        expectedDate: '',
+        settlementRef: '',
+        isOfficialFee: false,
+      }
       const grossAmount = Math.max(0, round2(Number(d.gross) || 0))
-      const feeAmount = Math.max(0, round2(Number(d.fee) || 0))
       const refundAmount = Math.max(0, round2(Number(d.refund) || 0))
-      const netExpected = Math.max(0, round2(grossAmount - feeAmount - refundAmount))
-      const expectedDate = computeExpectedSettlementDate(date, settlementRules[channel])
+      const isDelayedProvider = channel !== 'cash' && rule && rule.days > 0
+
+      // For delayed provider channels (Card / Delivery / custom T+N):
+      // Leaving netExpected blank => null (Belum Disahkan — NEVER fabricated from default %)
+      let netExpectedAmount: number | null
+      if (isDelayedProvider) {
+        netExpectedAmount =
+          d.netExpected.trim() === ''
+            ? null
+            : Math.max(0, round2(Number(d.netExpected) || 0))
+      } else {
+        netExpectedAmount =
+          d.netExpected.trim() !== ''
+            ? Math.max(0, round2(Number(d.netExpected) || 0))
+            : Math.max(0, round2(grossAmount - refundAmount))
+      }
+
+      const impliedDeduction =
+        netExpectedAmount === null ? null : round2(grossAmount - netExpectedAmount)
+      const autoDate = computeExpectedSettlementDate(date, rule)
+      const expectedDate = d.expectedDate.trim() || autoDate
+
       return {
         channel,
         grossAmount,
-        feeAmount,
         refundAmount,
-        netExpected,
+        netExpectedAmount,
+        impliedDeduction,
+        isDelayedProvider,
         expectedDate,
+        settlementRef: d.settlementRef.trim(),
+        isOfficialFee: d.isOfficialFee,
       }
     })
   }, [activeChannels, drafts, date, settlementRules])
 
   const activeLines = parsedLines.filter((l) => l.grossAmount > 0)
   const totalGross = round2(activeLines.reduce((s, l) => s + l.grossAmount, 0))
-  const totalFees = round2(activeLines.reduce((s, l) => s + l.feeAmount, 0))
-  const totalRefunds = round2(activeLines.reduce((s, l) => s + l.refundAmount, 0))
-  const totalNet = round2(activeLines.reduce((s, l) => s + l.netExpected, 0))
+  const totalImpliedDeductions = round2(
+    activeLines.reduce(
+      (s, l) => s + (l.impliedDeduction !== null && l.impliedDeduction > 0 ? l.impliedDeduction : 0),
+      0,
+    ),
+  )
+  const totalConfirmedNet = round2(
+    activeLines.reduce((s, l) => s + (l.netExpectedAmount ?? 0), 0),
+  )
+  const unconfirmedCount = activeLines.filter((l) => l.netExpectedAmount === null).length
 
   const preview = useMemo(
-    () => simulateAutoSplit(bills, totalNet, allocationPercent),
-    [bills, totalNet, allocationPercent],
+    () => simulateAutoSplit(bills, totalConfirmedNet, allocationPercent),
+    [bills, totalConfirmedNet, allocationPercent],
   )
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (activeLines.length === 0 || totalNet <= 0) {
-      setError('Masukkan sekurang-kurangnya satu jumlah jualan (Tunai, DuitNow QR, Kad, atau Delivery).')
+    if (activeLines.length === 0 || totalGross <= 0) {
+      setError('Masukkan sekurang-kurangnya satu jumlah jualan kasar.')
       return
     }
     onSubmit({
-      amount: totalNet,
+      amount: totalConfirmedNet,
       date,
       branch,
       note: note.trim() || undefined,
@@ -132,8 +180,11 @@ export function LogSaleModal({
       paymentInputs: activeLines.map((l) => ({
         channel: l.channel,
         grossAmount: l.grossAmount,
-        feeAmount: l.feeAmount,
         refundAmount: l.refundAmount,
+        netExpectedAmount: l.netExpectedAmount,
+        expectedSettlementDate: l.expectedDate,
+        isOfficialFee: l.isOfficialFee,
+        settlementRef: l.settlementRef || undefined,
       })),
     })
   }
@@ -144,10 +195,10 @@ export function LogSaleModal({
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              Rekod Jualan Harian &amp; Pecahan Bayaran
+              Rekod Jualan Harian &amp; Jumlah Bersih Dijangka
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Rekod sekali sahaja — terus kira tarikh terimaan cash flow &amp; auto-split ke bil bulanan.
+              Masukkan jumlah bersih dijangka masuk bank bagi Kad/Delivery, atau biar kosong untuk tanda Belum Disahkan.
             </p>
           </div>
           <button
@@ -170,7 +221,7 @@ export function LogSaleModal({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                Tarikh Jualan
+                Tarikh Transaksi
               </label>
               <input
                 type="date"
@@ -220,21 +271,28 @@ export function LogSaleModal({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-300">
-                Pecahan Mengikut Kaedah Bayaran (RM)
+                Pecahan Mengikut Saluran Bayaran (RM)
               </span>
               <button
                 type="button"
-                onClick={() => setShowAdvancedFees((v) => !v)}
+                onClick={() => setShowDetails((v) => !v)}
                 className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
               >
-                {showAdvancedFees ? 'Sembunyi Caj & Refund' : 'Edit Caj / Komisen & Refund'}
+                {showDetails ? 'Sembunyi Tarikh & Rujukan' : 'Edit Tarikh Dijangka / Rujukan / Refund'}
               </button>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {parsedLines.map((line) => {
                 const rule = settlementRules[line.channel]
-                const draft = drafts[line.channel] ?? { gross: '', fee: '', refund: '', feeTouched: false }
+                const draft = drafts[line.channel] ?? {
+                  gross: '',
+                  netExpected: '',
+                  refund: '',
+                  expectedDate: '',
+                  settlementRef: '',
+                  isOfficialFee: false,
+                }
                 return (
                   <div
                     key={line.channel}
@@ -245,66 +303,132 @@ export function LogSaleModal({
                         {getChannelLabel(line.channel, settlementRules)}
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                        {rule.days === 0
-                          ? 'Serta-merta'
-                          : `Dijangka ${line.expectedDate}`}
+                        {rule.days === 0 ? 'Serta-merta' : `Dijangka ${line.expectedDate}`}
                       </span>
                     </div>
 
-                    <div className="relative mt-2">
-                      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-bold text-slate-400">
-                        RM
-                      </span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={draft.gross}
-                        onChange={(e) => updateChannel(line.channel, 'gross', e.target.value)}
-                        placeholder="0.00 (Jumlah Kasar)"
-                        className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      />
-                    </div>
-
-                    {(showAdvancedFees || line.feeAmount > 0 || line.refundAmount > 0) && (
-                      <div className="mt-2 grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                            Caj/Komisen ({rule.defaultFeePercent}%)
-                          </label>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={draft.fee}
-                            onChange={(e) => updateChannel(line.channel, 'fee', e.target.value)}
-                            placeholder="0.00"
-                            className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs tabular-nums text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                            Bayaran Balik (RM)
-                          </label>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={draft.refund}
-                            onChange={(e) => updateChannel(line.channel, 'refund', e.target.value)}
-                            placeholder="0.00"
-                            className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs tabular-nums text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                          />
-                        </div>
+                    <div className="mt-2 space-y-2">
+                      <div className="relative">
+                        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[11px] font-bold text-slate-400">
+                          RM
+                        </span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={draft.gross}
+                          onChange={(e) => updateChannel(line.channel, 'gross', e.target.value)}
+                          placeholder="Jumlah jualan kasar"
+                          className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pr-3 pl-9 text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
                       </div>
-                    )}
+
+                      {/* Manual Expected Net field for delayed provider channels (Card, Delivery, custom T+N) */}
+                      {line.isDelayedProvider && (
+                        <div>
+                          <label className="mb-0.5 block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                            Jumlah bersih dijangka masuk bank (biar kosong jika belum tahu)
+                          </label>
+                          <div className="relative">
+                            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                              RM
+                            </span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={draft.netExpected}
+                              onChange={(e) =>
+                                updateChannel(line.channel, 'netExpected', e.target.value)
+                              }
+                              placeholder="Kosong = Belum disahkan"
+                              className="w-full rounded-lg border border-emerald-300/80 bg-white py-1.5 pr-3 pl-9 text-xs font-semibold tabular-nums text-slate-900 outline-none focus:border-emerald-500 dark:border-emerald-900/70 dark:bg-slate-900 dark:text-slate-100"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {showDetails && (
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <div>
+                            <label className="block text-[10px] text-slate-500 dark:text-slate-400">
+                              Tarikh Dijangka
+                            </label>
+                            <input
+                              type="date"
+                              value={draft.expectedDate || line.expectedDate}
+                              onChange={(e) =>
+                                updateChannel(line.channel, 'expectedDate', e.target.value)
+                              }
+                              className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] text-slate-500 dark:text-slate-400">
+                              No. Rujukan / Catatan
+                            </label>
+                            <input
+                              type="text"
+                              value={draft.settlementRef}
+                              onChange={(e) =>
+                                updateChannel(line.channel, 'settlementRef', e.target.value)
+                              }
+                              placeholder="cth. Batch #12"
+                              className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] text-slate-500 dark:text-slate-400">
+                              Bayaran Balik (RM)
+                            </label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={draft.refund}
+                              onChange={(e) =>
+                                updateChannel(line.channel, 'refund', e.target.value)
+                              }
+                              placeholder="0.00"
+                              className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] tabular-nums dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                            />
+                          </div>
+                          {line.isDelayedProvider && (
+                            <label className="flex items-center gap-1.5 pt-4 text-[10px] text-slate-600 dark:text-slate-300">
+                              <input
+                                type="checkbox"
+                                checked={draft.isOfficialFee}
+                                onChange={(e) =>
+                                  updateChannel(line.channel, 'isOfficialFee', e.target.checked)
+                                }
+                                className="accent-emerald-600"
+                              />
+                              Caj rasmi penyedia
+                            </label>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
                     {line.grossAmount > 0 && (
-                      <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
-                        <span>Bersih dijangka:</span>
-                        <strong className="text-emerald-700 dark:text-emerald-400">
-                          {formatRM(line.netExpected)}
-                        </strong>
+                      <div className="mt-2 border-t border-slate-200/70 pt-1.5 text-[11px] dark:border-slate-800">
+                        {line.netExpectedAmount === null ? (
+                          <div className="flex items-center justify-between text-amber-700 dark:text-amber-300">
+                            <span className="font-semibold">Status: Belum disahkan</span>
+                            <span>Tidak direka dari %</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-between tabular-nums">
+                            <span className="text-slate-500 dark:text-slate-400">
+                              {line.impliedDeduction && line.impliedDeduction > 0
+                                ? `${line.isOfficialFee ? 'Caj rasmi' : 'Anggaran potongan'}: -${formatRM(line.impliedDeduction)}`
+                                : 'Tiada potongan'}
+                            </span>
+                            <strong className="text-emerald-700 dark:text-emerald-400">
+                              Bersih: {formatRM(line.netExpectedAmount)}
+                            </strong>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -312,7 +436,7 @@ export function LogSaleModal({
               })}
             </div>
 
-            {/* Gross / Fee / Refund / Net Summary Strip */}
+            {/* Gross / Implied Deduction / Confirmed Net Summary Strip */}
             <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-950 sm:grid-cols-4">
               <div>
                 <span className="text-slate-500 dark:text-slate-400">Jumlah Kasar</span>
@@ -321,21 +445,21 @@ export function LogSaleModal({
                 </p>
               </div>
               <div>
-                <span className="text-slate-500 dark:text-slate-400">Caj / Komisen</span>
+                <span className="text-slate-500 dark:text-slate-400">Anggaran Potongan</span>
                 <p className="font-bold text-amber-700 dark:text-amber-400 tabular-nums">
-                  -{formatRM(totalFees)}
+                  -{formatRM(totalImpliedDeductions)}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500 dark:text-slate-400">Bayaran Balik</span>
-                <p className="font-bold text-rose-700 dark:text-rose-400 tabular-nums">
-                  -{formatRM(totalRefunds)}
-                </p>
-              </div>
-              <div>
-                <span className="text-emerald-700 dark:text-emerald-400">Bersih Dijangka</span>
+                <span className="text-emerald-700 dark:text-emerald-400">Bersih Disahkan</span>
                 <p className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
-                  {formatRM(totalNet)}
+                  {formatRM(totalConfirmedNet)}
+                </p>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Belum Disahkan</span>
+                <p className="font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                  {unconfirmedCount} saluran
                 </p>
               </div>
             </div>
@@ -343,7 +467,7 @@ export function LogSaleModal({
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-              Nota <span className="font-normal text-slate-400">(pilihan)</span>
+              Catatan <span className="font-normal text-slate-400">(pilihan)</span>
             </label>
             <input
               type="text"
@@ -359,16 +483,18 @@ export function LogSaleModal({
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-300">
                 <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Live Auto-Split Preview (Atas Jumlah Bersih)
+                Live Auto-Split Preview (Atas Jumlah Bersih Disahkan)
               </div>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
                 {allocationPercent}% Bil / {100 - allocationPercent}% Buffer
               </span>
             </div>
 
-            {totalNet <= 0 ? (
+            {totalConfirmedNet <= 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Masukkan jumlah jualan di atas untuk lihat pecahan automatik ke bil bulanan.
+                {unconfirmedCount > 0
+                  ? 'Semua saluran yang diisi masih Belum Disahkan — auto-split akan dikira atas jumlah bersih setelah disahkan.'
+                  : 'Masukkan jumlah jualan di atas untuk lihat pecahan automatik ke bil bulanan.'}
               </p>
             ) : (
               <div className="space-y-2">
@@ -399,7 +525,7 @@ export function LogSaleModal({
                   </div>
                 ) : (
                   <p className="rounded-lg bg-white px-3 py-2 text-xs text-emerald-700 dark:bg-slate-900 dark:text-emerald-300">
-                    Semua bil sudah 100% penuh! Keseluruhan jualan masuk ke Net Cash Buffer.
+                    Semua bil sudah 100% penuh! Keseluruhan jualan bersih masuk ke Net Cash Buffer.
                   </p>
                 )}
 

@@ -11,9 +11,11 @@ import {
   deletePaymentChannel,
   evaluateCashFlowAlerts,
   flattenReceivables,
+  getImpliedDeduction,
   recordAndMatchDeposit,
   renameBranch,
   summarizeByChannel,
+  updatePaymentLineExpectedNet,
 } from './cashflow'
 import { applyDailySale } from './engine'
 
@@ -252,5 +254,74 @@ describe('Cash Flow Monitoring Engine', () => {
     expect(afterDelete.settings.settlementRules[key]).toBeUndefined()
     const afterTryBuiltIn = deletePaymentChannel(afterDelete, 'cash')
     expect(afterTryBuiltIn.settings.settlementRules.cash).toBeDefined()
+  })
+
+  it('supports manual/blank net expected (unconfirmed), implied deduction, change history, and deposit variance', () => {
+    const base = makeState()
+
+    // 1. Blank netExpectedAmount -> unconfirmed, NEVER fabricated from default %
+    const s1 = applyDailySale(base, {
+      amount: 0,
+      date: '2026-12-18',
+      branch: 'Main Outlet',
+      paymentInputs: [
+        { channel: 'delivery_app', grossAmount: 500, netExpectedAmount: null, settlementRef: 'GF-1218' },
+      ],
+    }).nextState
+
+    const line1 = s1.sales[0].paymentLines![0]
+    expect(line1.status).toBe('unconfirmed')
+    expect(line1.netExpectedConfirmed).toBe(false)
+    expect(line1.netExpectedAmount).toBe(0)
+    expect(getImpliedDeduction(line1)).toBeNull()
+
+    const posUnconfirmed = computeCashFlowPosition(s1, { today: new Date(2026, 11, 19) })
+    expect(posUnconfirmed.unconfirmedReceivablesCount).toBe(1)
+    expect(posUnconfirmed.unconfirmedGrossAmount).toBe(500)
+    expect(posUnconfirmed.salesUnreceivedInTransit).toBe(0)
+    expect(posUnconfirmed.freeAvailableCash).toBe(1200) // only opening 200 + 1000
+
+    // 2. Update expected net to RM 380 before deposit arrives -> implied deduction RM 120 + history recorded
+    const s2 = updatePaymentLineExpectedNet(s1, {
+      lineId: line1.id,
+      newNetExpectedAmount: 380,
+      reason: 'Terima penyata GrabFood',
+    })
+    const line2 = s2.sales[0].paymentLines![0]
+    expect(line2.status).toBe('expected')
+    expect(line2.netExpectedConfirmed).toBe(true)
+    expect(line2.netExpectedAmount).toBe(380)
+    expect(getImpliedDeduction(line2)).toBe(120)
+    expect(line2.expectedHistory).toHaveLength(1)
+    expect(line2.expectedHistory![0]).toMatchObject({
+      previousAmount: null,
+      newAmount: 380,
+      reason: 'Terima penyata GrabFood',
+    })
+
+    // 3. Revise expected net again to RM 375 -> history preserves full trail
+    const s3 = updatePaymentLineExpectedNet(s2, {
+      lineId: line1.id,
+      newNetExpectedAmount: 375,
+      reason: 'Pelarasan baucar',
+    })
+    const line3 = s3.sales[0].paymentLines![0]
+    expect(line3.expectedHistory).toHaveLength(2)
+    expect(line3.expectedHistory![1]).toMatchObject({
+      previousAmount: 380,
+      newAmount: 375,
+    })
+
+    // 4. Actual deposit arrives RM 370 -> variance = -RM 5.00 vs RM 375 expected
+    const matched = recordAndMatchDeposit(s3, {
+      date: '2026-12-22',
+      channel: 'delivery_app',
+      branch: 'Main Outlet',
+      amountReceived: 370,
+      referenceNo: 'GF-PAYOUT-1222',
+      matchedPaymentLineIds: [line1.id],
+    })
+    expect(matched.deposit.varianceAmount).toBe(-5)
+    expect(matched.nextState.sales[0].paymentLines![0].status).toBe('needs_review')
   })
 })

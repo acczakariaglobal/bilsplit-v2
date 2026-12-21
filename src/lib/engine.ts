@@ -176,6 +176,10 @@ export function applyDailySale(
       grossAmount: number
       feeAmount?: number
       refundAmount?: number
+      netExpectedAmount?: number | null
+      expectedSettlementDate?: string
+      isOfficialFee?: boolean
+      settlementRef?: string
     }>
   },
 ): { nextState: AppState; sale: SaleLog } {
