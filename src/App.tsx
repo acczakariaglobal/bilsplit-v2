@@ -7,6 +7,8 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Cloud,
   CloudOff,
   Download,
@@ -36,6 +38,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BillModal } from './components/BillModal'
 import { CashFlowMonitor } from './components/CashFlowMonitor'
+import { CollapsibleSection } from './components/CollapsibleSection'
 import { DepositModal } from './components/DepositModal'
 import { EditExpectedNetModal } from './components/EditExpectedNetModal'
 import { HealthyAllocationAdvisor } from './components/HealthyAllocationAdvisor'
@@ -144,6 +147,28 @@ export default function App() {
   const [newChannelBusinessDays, setNewChannelBusinessDays] = useState<boolean>(true)
   const [newChannelFee, setNewChannelFee] = useState<string>('0')
   const [channelError, setChannelError] = useState<string>('')
+  const [settingsOpen, setSettingsOpen] = useState<Record<string, boolean>>({
+    theme: false,
+    rules: false,
+    cashflow: false,
+    benchmarks: false,
+    supabase: false,
+    backup: false,
+  })
+  const toggleSettingsSection = (key: string) =>
+    setSettingsOpen((prev) => ({ ...prev, [key]: !prev[key] }))
+  const allSettingsExpanded = Object.values(settingsOpen).every(Boolean)
+  const toggleAllSettings = () => {
+    const next = !allSettingsExpanded
+    setSettingsOpen({
+      theme: next,
+      rules: next,
+      cashflow: next,
+      benchmarks: next,
+      supabase: next,
+      backup: next,
+    })
+  }
 
   const hasLoadedCloudRef = useRef(false)
   const skipNextPushRef = useRef(false)
@@ -750,43 +775,43 @@ export default function App() {
             </section>
 
             {/* Automatic Reminders Section */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Bell className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    Automatic Reminders
-                  </h2>
-                  {reminders.length > 0 && (
-                    <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 tabular-nums">
-                      {reminders.length}
-                    </span>
-                  )}
-                </div>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Tracks overdue, due soon (&le;{state.settings.dueSoonDays}d), behind pace &amp; 100% funded
-                </span>
-              </div>
-
+            <CollapsibleSection
+              title="Automatic Reminders"
+              subtitle={`Tracks overdue, due soon (<= ${state.settings.dueSoonDays}d), behind pace & 100% funded`}
+              icon={<Bell className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+              defaultOpen={false}
+              badge={
+                reminders.length > 0 ? (
+                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 tabular-nums">
+                    {reminders.length}
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                    All caught up
+                  </span>
+                )
+              }
+            >
               <ReminderBanner reminders={reminders} onMarkPaid={handleMarkPaid} />
-            </section>
+            </CollapsibleSection>
 
             {/* Monthly Bills Progress Overview */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    Monthly Bills Auto-Split Queue
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Ordered by priority (Urgent &rarr; High &rarr; Medium &rarr; Low) and due date
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
+            <CollapsibleSection
+              title="Monthly Bills Auto-Split Queue"
+              subtitle="Ordered by priority (Urgent -> High -> Medium -> Low) and due date"
+              icon={<Receipt className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+              defaultOpen={false}
+              badge={
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
+                  {sortedBills.length} bills &middot; {metrics.overallBillProgressPct}%
+                </span>
+              }
+              actions={
+                <>
                   <button
                     type="button"
                     onClick={handleExportCsv}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                     title="Export payment report as CSV"
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -796,33 +821,23 @@ export default function App() {
                     type="button"
                     onClick={handleExportPdf}
                     disabled={exportingPdf}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                     title="Export payment report as PDF"
                   >
                     <FileText className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
-                    {exportingPdf ? 'Exporting...' : 'PDF'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingBill(null)
-                      setBillModalOpen(true)
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add Bill
+                    {exportingPdf ? '...' : 'PDF'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab('bills')}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer"
+                    className="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer"
                   >
-                    Manage all
+                    Manage
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
-                </div>
-              </div>
+                </>
+              }
+            >
 
               {sortedBills.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
@@ -947,7 +962,7 @@ export default function App() {
                   })}
                 </div>
               )}
-            </section>
+            </CollapsibleSection>
           </div>
         )}
 
@@ -1299,58 +1314,89 @@ export default function App() {
 
         {/* SETTINGS TAB */}
         {activeTab === 'settings' && (
-          <div className="mx-auto max-w-2xl space-y-5">
-            {/* Appearance / Dark Theme */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-3 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center gap-2">
-                {isDark ? (
-                  <Moon className="h-5 w-5 text-emerald-400" />
+          <div className="mx-auto max-w-2xl space-y-3.5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Tetapan</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Klik mana-mana bahagian untuk buka atau tutup.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={toggleAllSettings}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                {allSettingsExpanded ? (
+                  <>
+                    <ChevronsDownUp className="h-3.5 w-3.5" />
+                    Minimize Semua
+                  </>
                 ) : (
-                  <Sun className="h-5 w-5 text-emerald-600" />
+                  <>
+                    <ChevronsUpDown className="h-3.5 w-3.5" />
+                    Buka Semua
+                  </>
                 )}
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Appearance &amp; Theme
-                </h2>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Choose Light, Dark, or follow your device&apos;s system theme automatically.
-              </p>
-              <div className="grid grid-cols-3 gap-2.5 pt-1">
-                {(
-                  [
-                    { id: 'light', label: 'Light', icon: Sun },
-                    { id: 'dark', label: 'Dark', icon: Moon },
-                    { id: 'system', label: 'System', icon: Monitor },
-                  ] as const
-                ).map((opt) => {
-                  const Icon = opt.icon
-                  const active = themePref === opt.id
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setThemePref(opt.id)}
-                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
-                        active
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-500'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                      {opt.label}
-                    </button>
-                  )
-                })}
-              </div>
+              </button>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center gap-2.5">
-                <SlidersHorizontal className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                  Auto-Split &amp; Reminder Rules
-                </h2>
+            {/* Appearance / Dark Theme */}
+            <CollapsibleSection
+              title="Appearance & Theme"
+              subtitle={`Current: ${themePref === 'system' ? 'System' : themePref === 'dark' ? 'Dark' : 'Light'}`}
+              icon={
+                isDark ? (
+                  <Moon className="h-4 w-4 text-emerald-400" />
+                ) : (
+                  <Sun className="h-4 w-4 text-emerald-600" />
+                )
+              }
+              open={settingsOpen.theme}
+              onToggle={() => toggleSettingsSection('theme')}
+            >
+              <div className="space-y-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Choose Light, Dark, or follow your device&apos;s system theme automatically.
+                </p>
+                <div className="grid grid-cols-3 gap-2.5 pt-1">
+                  {(
+                    [
+                      { id: 'light', label: 'Light', icon: Sun },
+                      { id: 'dark', label: 'Dark', icon: Moon },
+                      { id: 'system', label: 'System', icon: Monitor },
+                    ] as const
+                  ).map((opt) => {
+                    const Icon = opt.icon
+                    const active = themePref === opt.id
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setThemePref(opt.id)}
+                        className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
+                          active
+                            ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-500'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        {opt.label}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
+            </CollapsibleSection>
+
+            <CollapsibleSection
+              title="Auto-Split & Reminder Rules"
+              subtitle={`${state.settings.billAllocationPercent}% Bills · ${100 - state.settings.billAllocationPercent}% Buffer · Due soon ${state.settings.dueSoonDays}d`}
+              icon={<SlidersHorizontal className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+              open={settingsOpen.rules}
+              onToggle={() => toggleSettingsSection('rules')}
+            >
+              <div className="space-y-5">
 
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -1445,16 +1491,18 @@ export default function App() {
                   className="w-full accent-emerald-600 cursor-pointer"
                 />
               </div>
-            </div>
+              </div>
+            </CollapsibleSection>
 
             {/* Cash Flow Balances, Branches & Settlement Rules */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center gap-2">
-                <Landmark className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Tetapan Cash Flow, Cawangan &amp; Tempoh Penyelesaian
-                </h2>
-              </div>
+            <CollapsibleSection
+              title="Tetapan Cash Flow, Cawangan & Tempoh Penyelesaian"
+              subtitle={`${state.settings.branches.length} cawangan · ${getActiveChannels(state.settings.settlementRules).length} saluran bayaran`}
+              icon={<Landmark className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+              open={settingsOpen.cashflow}
+              onToggle={() => toggleSettingsSection('cashflow')}
+            >
+              <div className="space-y-5">
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -1814,32 +1862,38 @@ export default function App() {
                   </div>
                 </div>
               </div>
-            </div>
+              </div>
+            </CollapsibleSection>
 
             {/* Healthy Category Allocation Guide */}
-            <HealthyAllocationAdvisor
-              bills={state.bills}
-              currentSplitPercent={state.settings.billAllocationPercent}
-              loggedMonthlySales={metrics.totalSales}
-              onApplySplitPercent={(pct) =>
-                setState((prev) => ({
-                  ...prev,
-                  settings: { ...prev.settings, billAllocationPercent: pct },
-                }))
-              }
-            />
+            <CollapsibleSection
+              title="Healthy Category Allocation Guide"
+              subtitle="Researched SME & Profit First benchmarks by business model"
+              icon={<TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+              open={settingsOpen.benchmarks}
+              onToggle={() => toggleSettingsSection('benchmarks')}
+            >
+              <HealthyAllocationAdvisor
+                bills={state.bills}
+                currentSplitPercent={state.settings.billAllocationPercent}
+                loggedMonthlySales={metrics.totalSales}
+                onApplySplitPercent={(pct) =>
+                  setState((prev) => ({
+                    ...prev,
+                    settings: { ...prev.settings, billAllocationPercent: pct },
+                  }))
+                }
+              />
+            </CollapsibleSection>
 
             {/* Supabase Cloud Workspace */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-3 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Cloud className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    Supabase Cloud Sync
-                  </h3>
-                </div>
+            <CollapsibleSection
+              title="Supabase Cloud Sync"
+              subtitle={`Workspace: ${workspaceId}`}
+              icon={<Cloud className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+              badge={
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                     isSupabaseConfigured
                       ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
                       : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
@@ -1847,38 +1901,45 @@ export default function App() {
                 >
                   {isSupabaseConfigured ? 'Connected' : 'Local Only'}
                 </span>
+              }
+              open={settingsOpen.supabase}
+              onToggle={() => toggleSettingsSection('supabase')}
+            >
+              <div className="space-y-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Use the same Workspace ID on your phone and laptop to keep bills and daily sales synced in Supabase.
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={workspaceDraft}
+                    onChange={(e) => setWorkspaceDraft(e.target.value)}
+                    placeholder="default"
+                    className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSwitchWorkspace}
+                    className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white cursor-pointer"
+                  >
+                    Switch Workspace
+                  </button>
+                </div>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Use the same Workspace ID on your phone and laptop to keep bills and daily sales synced in Supabase.
-              </p>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={workspaceDraft}
-                  onChange={(e) => setWorkspaceDraft(e.target.value)}
-                  placeholder="default"
-                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
-                <button
-                  type="button"
-                  onClick={handleSwitchWorkspace}
-                  className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white cursor-pointer"
-                >
-                  Switch Workspace
-                </button>
-              </div>
-            </div>
+            </CollapsibleSection>
 
             {/* Data Management & Reports */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4 dark:border-slate-800 dark:bg-slate-900">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Payment Reports &amp; Backup
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <CollapsibleSection
+              title="Payment Reports & Backup"
+              subtitle="Export CSV, PDF, JSON backup, sample data & reset"
+              icon={<Download className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+              open={settingsOpen.backup}
+              onToggle={() => toggleSettingsSection('backup')}
+            >
+              <div className="space-y-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Export your monthly bills, payment statuses, and daily sales auto-split ledger for review or bookkeeping.
                 </p>
-              </div>
               <div className="flex flex-wrap gap-2.5">
                 <button
                   type="button"
@@ -1943,7 +2004,8 @@ export default function App() {
                   Clear All Data
                 </button>
               </div>
-            </div>
+              </div>
+            </CollapsibleSection>
           </div>
         )}
       </main>

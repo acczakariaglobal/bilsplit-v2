@@ -7,6 +7,8 @@ import {
   Building,
   Calendar,
   CheckCircle2,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Clock,
   Edit3,
   FileSpreadsheet,
@@ -36,6 +38,7 @@ import {
 import { diffDays, formatDateISO, formatRM, startOfDay } from '../lib/engine'
 import { downloadCashFlowProjectionPdf } from '../lib/export'
 import type { AppState, ReceivableStatus } from '../types'
+import { CollapsibleSection } from './CollapsibleSection'
 
 interface CashFlowMonitorProps {
   state: AppState
@@ -109,6 +112,28 @@ export function CashFlowMonitor({
   const [selectedProjectionDate, setSelectedProjectionDate] = useState<string | null>(null)
   const [includeSalesForecast, setIncludeSalesForecast] = useState<boolean>(true)
   const [exportingProjPdf, setExportingProjPdf] = useState<boolean>(false)
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    channelSummary: false,
+    periodSummary: false,
+    receivables: false,
+    deposits: false,
+    projection: false,
+  })
+
+  const toggleSection = (key: string) =>
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }))
+
+  const allExpanded = Object.values(openSections).every(Boolean)
+  const handleToggleAllSections = () => {
+    const next = !allExpanded
+    setOpenSections({
+      channelSummary: next,
+      periodSummary: next,
+      receivables: next,
+      deposits: next,
+      projection: next,
+    })
+  }
 
   const today = useMemo(() => new Date(), [])
 
@@ -383,6 +408,24 @@ export function CashFlowMonitor({
             </option>
           ))}
         </select>
+
+        <button
+          type="button"
+          onClick={handleToggleAllSections}
+          className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          {allExpanded ? (
+            <>
+              <ChevronsDownUp className="h-3.5 w-3.5" />
+              Minimize Semua
+            </>
+          ) : (
+            <>
+              <ChevronsUpDown className="h-3.5 w-3.5" />
+              Buka Semua
+            </>
+          )}
+        </button>
       </div>
 
       {/* Cash Flow Alerts */}
@@ -537,18 +580,17 @@ export function CashFlowMonitor({
       </section>
 
       {/* Channel Summary Table */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Ringkasan Mengikut Saluran Bayaran
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Jumlah kasar, caj/komisen, bayaran balik, bersih dijangka, sudah diterima &amp; belum diterima.
-            </p>
-          </div>
-        </div>
-
+      <CollapsibleSection
+        title="Ringkasan Mengikut Saluran Bayaran"
+        subtitle="Jumlah kasar, caj/komisen, refund, bersih dijangka & belum diterima"
+        open={openSections.channelSummary}
+        onToggle={() => toggleSection('channelSummary')}
+        badge={
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
+            {channelSummary.length} saluran
+          </span>
+        }
+      >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
             <thead>
@@ -590,14 +632,20 @@ export function CashFlowMonitor({
             </tbody>
           </table>
         </div>
-      </section>
+      </CollapsibleSection>
 
       {/* Daily / Weekly Summary */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Ringkasan {summaryMode === 'daily' ? 'Harian' : 'Mingguan'}
-          </h3>
+      <CollapsibleSection
+        title={`Ringkasan ${summaryMode === 'daily' ? 'Harian' : 'Mingguan'}`}
+        subtitle="Pecahan jualan kasar, potongan, bersih diterima & belum masuk"
+        open={openSections.periodSummary}
+        onToggle={() => toggleSection('periodSummary')}
+        badge={
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
+            {periodSummary.length} tempoh
+          </span>
+        }
+        actions={
           <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
             <button
               type="button"
@@ -622,7 +670,8 @@ export function CashFlowMonitor({
               Mingguan
             </button>
           </div>
-        </div>
+        }
+      >
 
         {periodSummary.length === 0 ? (
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -662,20 +711,20 @@ export function CashFlowMonitor({
             </table>
           </div>
         )}
-      </section>
+      </CollapsibleSection>
 
       {/* Incoming Receivables Tracking */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Jejak Wang Masuk &amp; Status Penyelesaian ({filteredReceivables.length})
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Tarikh penerimaan dikira automatik mengikut kaedah bayaran dan hari bekerja.
-            </p>
-          </div>
-        </div>
+      <CollapsibleSection
+        title="Jejak Wang Masuk & Status Penyelesaian"
+        subtitle="Tarikh penerimaan automatik mengikut kaedah bayaran dan hari bekerja"
+        open={openSections.receivables}
+        onToggle={() => toggleSection('receivables')}
+        badge={
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
+            {filteredReceivables.length} transaksi
+          </span>
+        }
+      >
 
         {filteredReceivables.length === 0 ? (
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -800,20 +849,20 @@ export function CashFlowMonitor({
             })}
           </div>
         )}
-      </section>
+      </CollapsibleSection>
 
       {/* Deposit Reconciliation Ledger */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-3 flex items-center justify-between">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Rekod Deposit &amp; Padanan Bank ({filteredDeposits.length})
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Deposit sebenar yang dipadankan dengan transaksi jualan (termasuk perbezaan caj/refund).
-            </p>
-          </div>
-        </div>
+      <CollapsibleSection
+        title="Rekod Deposit & Padanan Bank"
+        subtitle="Deposit sebenar yang dipadankan dengan transaksi jualan"
+        open={openSections.deposits}
+        onToggle={() => toggleSection('deposits')}
+        badge={
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
+            {filteredDeposits.length} rekod
+          </span>
+        }
+      >
 
         {filteredDeposits.length === 0 ? (
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -875,21 +924,60 @@ export function CashFlowMonitor({
             ))}
           </div>
         )}
-      </section>
+      </CollapsibleSection>
 
       {/* Cash Flow Projection (7 / 14 / 30 days + Selected Date) */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <CollapsibleSection
+        title={`Unjuran Baki Tunai (${effectiveProjectionDays} Hari dari ${projectionStartDate})`}
+        subtitle={
+          includeSalesForecast && forecastStats.hasHistory
+            ? `Unjuran Pintar · Hari Biasa ~${formatRM(forecastStats.weekdayAvgNet)}/hari · Hujung Minggu ~${formatRM(forecastStats.weekendAvgNet)}/hari`
+            : 'Mod Konservatif (Disahkan Sahaja)'
+        }
+        open={openSections.projection}
+        onToggle={() => toggleSection('projection')}
+        badge={
+          projection.length > 0 ? (
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 tabular-nums">
+              Akhir: {formatRM(projection[projection.length - 1].projectedFreeCash)}
+            </span>
+          ) : undefined
+        }
+        actions={
+          <button
+            type="button"
+            disabled={exportingProjPdf || projection.length === 0}
+            onClick={async () => {
+              if (exportingProjPdf || projection.length === 0) return
+              setExportingProjPdf(true)
+              try {
+                await downloadCashFlowProjectionPdf({
+                  businessName: state.settings.businessName,
+                  branchLabel: branchFilter === 'all' ? 'Semua Cawangan' : branchFilter,
+                  startDate: projection[0].date,
+                  endDate: projection[projection.length - 1].date,
+                  includeSalesForecast,
+                  forecastStats,
+                  projection,
+                })
+              } finally {
+                setExportingProjPdf(false)
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            title="Muat turun jadual Unjuran Baki Tunai dalam bentuk PDF"
+          >
+            <FileText className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+            {exportingProjPdf ? 'Menjana...' : 'PDF'}
+          </button>
+        }
+      >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Unjuran Baki Tunai ({effectiveProjectionDays} Hari dari {projectionStartDate})
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {includeSalesForecast && forecastStats.hasHistory
-                ? `Unjuran Pintar: purata Hari Biasa ~${formatRM(forecastStats.weekdayAvgNet)}/hari · Hujung Minggu ~${formatRM(forecastStats.weekendAvgNet)}/hari (${forecastStats.operatingDays} hari sejarah, ikut T+hari bekerja).`
-                : 'Mod Konservatif: hanya kira wang dalam transit yang sudah direkod & komitmen bil belum dibayar.'}
-            </p>
-          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {includeSalesForecast && forecastStats.hasHistory
+              ? `Unjuran Pintar: purata Hari Biasa ~${formatRM(forecastStats.weekdayAvgNet)}/hari · Hujung Minggu ~${formatRM(forecastStats.weekendAvgNet)}/hari (${forecastStats.operatingDays} hari sejarah, ikut T+hari bekerja).`
+              : 'Mod Konservatif: hanya kira wang dalam transit yang sudah direkod & komitmen bil belum dibayar.'}
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             {/* Selected Start Date (and End Date when custom range) Picker */}
             <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 dark:border-slate-700 dark:bg-slate-950">
@@ -981,33 +1069,6 @@ export function CashFlowMonitor({
                 </button>
               ))}
             </div>
-
-            <button
-              type="button"
-              disabled={exportingProjPdf || projection.length === 0}
-              onClick={async () => {
-                if (exportingProjPdf || projection.length === 0) return
-                setExportingProjPdf(true)
-                try {
-                  await downloadCashFlowProjectionPdf({
-                    businessName: state.settings.businessName,
-                    branchLabel: branchFilter === 'all' ? 'Semua Cawangan' : branchFilter,
-                    startDate: projection[0].date,
-                    endDate: projection[projection.length - 1].date,
-                    includeSalesForecast,
-                    forecastStats,
-                    projection,
-                  })
-                } finally {
-                  setExportingProjPdf(false)
-                }
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-              title="Muat turun jadual Unjuran Baki Tunai dalam bentuk PDF"
-            >
-              <FileText className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
-              {exportingProjPdf ? 'Menjana PDF...' : 'Export PDF'}
-            </button>
           </div>
         </div>
 
@@ -1149,7 +1210,7 @@ export function CashFlowMonitor({
             </tbody>
           </table>
         </div>
-      </section>
+      </CollapsibleSection>
 
       {/* Honest API Integration Readiness Note */}
       <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-100/70 p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
