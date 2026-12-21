@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Banknote,
   Building,
+  Calendar,
   CheckCircle2,
   Clock,
   Edit3,
@@ -28,9 +29,10 @@ import {
   getActiveChannels,
   getChannelLabel,
   getImpliedDeduction,
+  parseISODate,
   summarizeByChannel,
 } from '../lib/cashflow'
-import { formatDateISO, formatRM } from '../lib/engine'
+import { diffDays, formatDateISO, formatRM, startOfDay } from '../lib/engine'
 import type { AppState, ReceivableStatus } from '../types'
 
 interface CashFlowMonitorProps {
@@ -85,7 +87,9 @@ export function CashFlowMonitor({
   const [channelFilter, setChannelFilter] = useState<string>('all')
   const [dateRangeDays, setDateRangeDays] = useState<number>(30)
   const [summaryMode, setSummaryMode] = useState<'daily' | 'weekly'>('daily')
-  const [projectionDays, setProjectionDays] = useState<7 | 14>(14)
+  const [projectionDays, setProjectionDays] = useState<7 | 14 | 30>(14)
+  const [projectionStartDate, setProjectionStartDate] = useState<string>(() => formatDateISO())
+  const [selectedProjectionDate, setSelectedProjectionDate] = useState<string | null>(null)
   const [includeSalesForecast, setIncludeSalesForecast] = useState<boolean>(true)
 
   const today = useMemo(() => new Date(), [])
@@ -112,13 +116,30 @@ export function CashFlowMonitor({
     [state, branchFilter],
   )
 
-  const projection = useMemo(
-    () =>
-      buildCashFlowProjection(state, projectionDays, today, branchFilter, {
+  const todayISO = useMemo(() => formatDateISO(today), [today])
+
+  const projection = useMemo(() => {
+    const startObj = parseISODate(projectionStartDate || todayISO)
+    const offsetFromToday = diffDays(startOfDay(today), startOfDay(startObj))
+
+    if (offsetFromToday > 0) {
+      // Simulate continuously from today through (startDate + projectionDays), then slice from startDate
+      const totalDaysNeeded = Math.min(180, offsetFromToday + projectionDays)
+      const full = buildCashFlowProjection(state, totalDaysNeeded, today, branchFilter, {
         includeSalesForecast,
-      }),
-    [state, projectionDays, today, branchFilter, includeSalesForecast],
-  )
+      })
+      return full.slice(offsetFromToday, offsetFromToday + projectionDays)
+    }
+
+    return buildCashFlowProjection(state, projectionDays, startObj, branchFilter, {
+      includeSalesForecast,
+    })
+  }, [state, projectionDays, projectionStartDate, today, todayISO, branchFilter, includeSalesForecast])
+
+  const selectedProjectionRow = useMemo(() => {
+    if (!selectedProjectionDate) return null
+    return projection.find((p) => p.date === selectedProjectionDate) ?? null
+  }, [projection, selectedProjectionDate])
 
   const allReceivables = useMemo(
     () => flattenReceivables(state.sales, state.settings.settlementRules, today),
@@ -758,12 +779,12 @@ export function CashFlowMonitor({
         )}
       </section>
 
-      {/* Cash Flow Projection (7 / 14 days) */}
+      {/* Cash Flow Projection (7 / 14 / 30 days + Selected Date) */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Unjuran Baki Tunai ({projectionDays} Hari Akan Datang)
+              Unjuran Baki Tunai ({projectionDays} Hari dari {projectionStartDate})
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {includeSalesForecast && forecastStats.hasHistory
@@ -772,6 +793,34 @@ export function CashFlowMonitor({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {/* Selected Start Date Picker */}
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 dark:border-slate-700 dark:bg-slate-950">
+              <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <input
+                type="date"
+                value={projectionStartDate}
+                onChange={(e) => {
+                  const val = e.target.value || todayISO
+                  setProjectionStartDate(val)
+                  setSelectedProjectionDate(val)
+                }}
+                aria-label="Pilih tarikh mula unjuran"
+                className="bg-transparent text-xs font-semibold text-slate-800 outline-none dark:text-slate-200"
+              />
+              {projectionStartDate !== todayISO && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProjectionStartDate(todayISO)
+                    setSelectedProjectionDate(null)
+                  }}
+                  className="rounded-md bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                >
+                  Hari Ini
+                </button>
+              )}
+            </div>
+
             <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
               <button
                 type="button"
@@ -799,37 +848,82 @@ export function CashFlowMonitor({
               </button>
             </div>
             <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => setProjectionDays(7)}
-                className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
-                  projectionDays === 7
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                7 Hari
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectionDays(14)}
-                className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
-                  projectionDays === 14
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                14 Hari
-              </button>
+              {([7, 14, 30] as const).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setProjectionDays(d)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                    projectionDays === d
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {d} Hari
+                </button>
+              ))}
             </div>
           </div>
         </div>
+
+        {/* Selected Date Detail Summary Card */}
+        {selectedProjectionRow && (
+          <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs dark:border-emerald-900/70 dark:bg-emerald-950/35">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-bold text-emerald-950 dark:text-emerald-100">
+                Tarikh Dipilih: <span className="tabular-nums">{selectedProjectionRow.date}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedProjectionDate(null)}
+                className="text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-300 cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 tabular-nums">
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Wang Masuk</span>
+                <p className="font-bold text-emerald-700 dark:text-emerald-400">
+                  +{formatRM(selectedProjectionRow.expectedInflow)}
+                </p>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Komitmen Keluar</span>
+                <p className="font-bold text-rose-700 dark:text-rose-400">
+                  -{formatRM(selectedProjectionRow.scheduledOutflow)}
+                </p>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Unjuran Tunai + Bank</span>
+                <p className="font-bold text-slate-900 dark:text-slate-100">
+                  {formatRM(selectedProjectionRow.projectedTotalCash)}
+                </p>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Unjuran Baki Bebas</span>
+                <p className="font-bold text-emerald-900 dark:text-emerald-200">
+                  {formatRM(selectedProjectionRow.projectedFreeCash)}
+                </p>
+              </div>
+            </div>
+            {(selectedProjectionRow.inflowNotes.length > 0 ||
+              selectedProjectionRow.outflowNotes.length > 0) && (
+              <p className="mt-2 text-[11px] text-slate-600 dark:text-slate-300">
+                Butiran:{' '}
+                {[...selectedProjectionRow.inflowNotes, ...selectedProjectionRow.outflowNotes].join(
+                  ' · ',
+                )}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
-                <th className="py-2 pr-3">Tarikh</th>
+                <th className="py-2 pr-3">Tarikh (Klik untuk pilih)</th>
                 <th className="py-2 px-2 text-right">Wang Masuk</th>
                 <th className="py-2 px-2 text-right">Komitmen Keluar</th>
                 <th className="py-2 px-2 text-right">Aliran Bersih</th>
@@ -840,14 +934,20 @@ export function CashFlowMonitor({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {projection.map((p) => {
                 const isLow = p.projectedTotalCash < 0 || p.projectedFreeCash < 0
+                const isSelected = selectedProjectionDate === p.date
                 return (
                   <tr
                     key={p.date}
-                    className={
-                      isLow
-                        ? 'bg-rose-50/70 text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
-                        : 'text-slate-800 dark:text-slate-200'
+                    onClick={() =>
+                      setSelectedProjectionDate((prev) => (prev === p.date ? null : p.date))
                     }
+                    className={`cursor-pointer transition ${
+                      isSelected
+                        ? 'bg-emerald-50/90 text-emerald-950 ring-1 ring-inset ring-emerald-400 dark:bg-emerald-950/50 dark:text-emerald-100 dark:ring-emerald-700'
+                        : isLow
+                          ? 'bg-rose-50/70 text-rose-900 hover:bg-rose-100/70 dark:bg-rose-950/30 dark:text-rose-200'
+                          : 'text-slate-800 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/50'
+                    }`}
                   >
                     <td className="py-2 pr-3 font-semibold tabular-nums">
                       {p.date}
