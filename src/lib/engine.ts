@@ -27,7 +27,10 @@ export const PRIORITY_LABEL: Record<BillPriority, string> = {
 }
 
 export function round2(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100
+  if (!Number.isFinite(value)) return 0
+  const sign = value < 0 ? -1 : 1
+  const rounded = (sign * Math.round((Math.abs(value) + Number.EPSILON) * 100)) / 100
+  return rounded === 0 ? 0 : rounded
 }
 
 export function formatRM(value: number): string {
@@ -268,31 +271,49 @@ export function undoDailySale(state: AppState, saleId: string): AppState {
   })
 
   const removedLineIds = new Set((target.paymentLines ?? []).map((l) => l.id))
+  const invalidatedDepositIds = new Set<string>()
   const nextDeposits = state.deposits.map((dep) => {
-    if (!dep.matchedSaleIds.includes(saleId)) return dep
-    const remainingSaleIds = dep.matchedSaleIds.filter((id) => id !== saleId)
-    const remainingLineIds = dep.matchedPaymentLineIds.filter((id) => !removedLineIds.has(id))
-    if (remainingLineIds.length === 0) {
-      return {
-        ...dep,
-        matchedSaleIds: [],
-        matchedPaymentLineIds: [],
-        expectedMatchedAmount: 0,
-        varianceAmount: 0,
-        status: 'unmatched' as const,
-      }
-    }
+    const linkedBySale = dep.matchedSaleIds.includes(saleId)
+    const linkedByLine = dep.matchedPaymentLineIds.some((id) => removedLineIds.has(id))
+    if (!linkedBySale && !linkedByLine) return dep
+    // Revert the affected deposit cleanly to 'unmatched' so bank balance is conserved (never loses funds)
+    // and any sibling payment lines from other sales return to pending for accurate re-matching.
+    invalidatedDepositIds.add(dep.id)
     return {
       ...dep,
-      matchedSaleIds: remainingSaleIds,
-      matchedPaymentLineIds: remainingLineIds,
+      matchedSaleIds: [],
+      matchedPaymentLineIds: [],
+      expectedMatchedAmount: 0,
+      varianceAmount: 0,
+      status: 'unmatched' as const,
     }
   })
+
+  const remainingSales = state.sales
+    .filter((s) => s.id !== saleId)
+    .map((s) => {
+      if (invalidatedDepositIds.size === 0 || !s.paymentLines) return s
+      let touched = false
+      const resetLines = s.paymentLines.map((l) => {
+        if (!l.depositId || !invalidatedDepositIds.has(l.depositId)) return l
+        touched = true
+        return {
+          ...l,
+          status: 'expected' as const,
+          receivedAmount: 0,
+          receivedDate: undefined,
+          depositId: undefined,
+          varianceAmount: 0,
+          reviewNote: undefined,
+        }
+      })
+      return touched ? { ...s, paymentLines: resetLines } : s
+    })
 
   return {
     ...state,
     bills: nextBills,
-    sales: state.sales.filter((s) => s.id !== saleId),
+    sales: remainingSales,
     deposits: nextDeposits,
   }
 }

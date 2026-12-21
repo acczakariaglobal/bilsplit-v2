@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AppState, Bill } from '../types'
 import {
   DEFAULT_SETTLEMENT_RULES,
+  autoMatchUnmatchedDeposits,
   buildCashFlowProjection,
   computeCashFlowPosition,
   computeExpectedSettlementDate,
@@ -287,5 +288,231 @@ describe('Mathematical Precision & Accounting Invariants', () => {
     expect(dec23.forecastedInflow).toBeGreaterThan(0)
     expect(dec24.projectedTotalCash).toBeGreaterThan(dec23.projectedTotalCash)
     expect(dec24.projectedFreeCash).toBeGreaterThan(dec23.projectedFreeCash)
+  })
+
+  it('rounds negative and edge values symmetrically without -0 or NaN', () => {
+    expect(round2(-1.005)).toBe(-1.01)
+    expect(round2(1.005)).toBe(1.01)
+    expect(Object.is(round2(-0.001), 0)).toBe(true)
+    expect(round2(Number.NaN)).toBe(0)
+    expect(round2(Number.POSITIVE_INFINITY)).toBe(0)
+  })
+
+  it('conserves exact money when batch-matching a mix of confirmed and unconfirmed payment lines', () => {
+    const base: AppState = {
+      monthKey: '2026-12',
+      bills: [],
+      sales: [],
+      deposits: [],
+      settings: {
+        businessName: 'Mixed Batch Test',
+        billAllocationPercent: 60,
+        dueSoonDays: 5,
+        branches: ['Main Outlet'],
+        defaultBranch: 'Main Outlet',
+        openingCashOnHand: 0,
+        openingBankBalance: 0,
+        settlementRules: { ...DEFAULT_SETTLEMENT_RULES },
+      },
+    }
+
+    // Sale 1: Confirmed card RM 200 net
+    const s1 = applyDailySale(base, {
+      amount: 0,
+      date: '2026-12-10',
+      paymentInputs: [{ channel: 'card', grossAmount: 205, netExpectedAmount: 200 }],
+    }).nextState
+
+    // Sale 2: Unconfirmed card (netExpectedAmount = null, gross = 310)
+    const s2 = applyDailySale(s1, {
+      amount: 0,
+      date: '2026-12-11',
+      paymentInputs: [{ channel: 'card', grossAmount: 310, netExpectedAmount: null }],
+    }).nextState
+
+    const lineIds = s2.sales.flatMap((s) => (s.paymentLines ?? []).map((l) => l.id))
+
+    // Single bank payout of RM 500 covering both lines (200 confirmed + 300 unconfirmed)
+    const res = recordAndMatchDeposit(s2, {
+      date: '2026-12-14',
+      channel: 'card',
+      branch: 'Main Outlet',
+      amountReceived: 500,
+      referenceNo: 'MIXED-BATCH-01',
+      matchedPaymentLineIds: lineIds,
+    })
+
+    const allLines = res.nextState.sales.flatMap((s) => s.paymentLines ?? [])
+    const sumReceived = round2(allLines.reduce((s, l) => s + l.receivedAmount, 0))
+    expect(sumReceived).toBe(500)
+
+    const pos = computeCashFlowPosition(res.nextState, { today: new Date(2026, 11, 15) })
+    expect(pos.bankBalance).toBe(500)
+    expect(pos.unconfirmedReceivablesCount).toBe(0)
+  })
+
+  it('preserves bank balance conservation when undoing one sale from a batch-matched deposit', () => {
+    const base: AppState = {
+      monthKey: '2026-12',
+      bills: [],
+      sales: [],
+      deposits: [],
+      settings: {
+        businessName: 'Batch Undo Test',
+        billAllocationPercent: 60,
+        dueSoonDays: 5,
+        branches: ['Main Outlet'],
+        defaultBranch: 'Main Outlet',
+        openingCashOnHand: 0,
+        openingBankBalance: 0,
+        settlementRules: { ...DEFAULT_SETTLEMENT_RULES },
+      },
+    }
+
+    const r1 = applyDailySale(base, {
+      amount: 0,
+      date: '2026-12-10',
+      paymentInputs: [{ channel: 'card', grossAmount: 100, feeAmount: 0, refundAmount: 0 }],
+    })
+    const r2 = applyDailySale(r1.nextState, {
+      amount: 0,
+      date: '2026-12-11',
+      paymentInputs: [{ channel: 'card', grossAmount: 50, feeAmount: 0, refundAmount: 0 }],
+    })
+
+    const lineIds = r2.nextState.sales.flatMap((s) => (s.paymentLines ?? []).map((l) => l.id))
+    const matched = recordAndMatchDeposit(r2.nextState, {
+      date: '2026-12-14',
+      channel: 'card',
+      branch: 'Main Outlet',
+      amountReceived: 150,
+      referenceNo: 'BATCH-UNDO-01',
+      matchedPaymentLineIds: lineIds,
+    }).nextState
+
+    // Undo Sale 1 (RM 100) while Sale 2 (RM 50) remains
+    const undone = undoDailySale(matched, r1.sale.id)
+    const pos = computeCashFlowPosition(undone, { today: new Date(2026, 11, 15) })
+
+    // The RM 150 bank deposit still exists -> bankBalance MUST remain RM 150 (never lose RM 100!)
+    expect(pos.bankBalance).toBe(150)
+    // Deposit is cleanly reverted to unmatched so Sale 2 is pending again for re-matching
+    expect(undone.deposits[0].status).toBe('unmatched')
+    expect(undone.deposits[0].matchedPaymentLineIds).toHaveLength(0)
+    expect(pos.salesUnreceivedInTransit).toBe(50)
+  })
+
+  it('properly releases cumulative forecasted allocations when unpaid bills are paid in Smart Projection', () => {
+    const base: AppState = {
+      monthKey: '2026-12',
+      bills: [
+        {
+          id: 'rent',
+          name: 'Rent',
+          category: 'rent',
+          targetAmount: 1000,
+          allocatedAmount: 200, // 800 still unfunded
+          dueDay: 24,
+          priority: 'urgent',
+          paid: false,
+          createdAt: '2026-12-01T00:00:00Z',
+        },
+        {
+          id: 'util',
+          name: 'Utilities',
+          category: 'utilities',
+          targetAmount: 500,
+          allocatedAmount: 100, // 400 still unfunded
+          dueDay: 24, // Same due day as Rent!
+          priority: 'high',
+          paid: false,
+          createdAt: '2026-12-01T00:01:00Z',
+        },
+      ],
+      sales: [],
+      deposits: [],
+      settings: {
+        businessName: 'Cumulative Alloc Test',
+        billAllocationPercent: 60,
+        dueSoonDays: 5,
+        branches: ['Main Outlet'],
+        defaultBranch: 'Main Outlet',
+        openingCashOnHand: 0,
+        openingBankBalance: 5000,
+        settlementRules: { ...DEFAULT_SETTLEMENT_RULES },
+      },
+    }
+
+    // Add 1 historical weekday sale of RM 1000 (100% DuitNow QR T+0) so forecast = RM 1000/day
+    const st = applyDailySale(base, {
+      amount: 0,
+      date: '2026-12-18',
+      paymentInputs: [{ channel: 'duitnow_qr', grossAmount: 1000, feeAmount: 0, refundAmount: 0 }],
+    }).nextState
+
+    // Project from Dec 20 through Dec 26 (Dec 24 is due day for BOTH bills)
+    const proj = buildCashFlowProjection(st, 7, new Date(2026, 11, 20), 'all', {
+      includeSalesForecast: true,
+    })
+
+    const dec24 = proj.find((p) => p.date === '2026-12-24')!
+    const dec25 = proj.find((p) => p.date === '2026-12-25')!
+
+    // Once ALL current-month bills are paid on Dec 24, zero unpaid allocations remain ->
+    // projectedFreeCash MUST equal projectedTotalCash on Dec 24 and Dec 25!
+    expect(dec24.projectedFreeCash).toBe(dec24.projectedTotalCash)
+    expect(dec25.projectedFreeCash).toBe(dec25.projectedTotalCash)
+  })
+
+  it('excludes unconfirmed zero-net days from diluting historical daily sales average and prevents auto-matching unconfirmed lines', () => {
+    const base: AppState = {
+      monthKey: '2026-12',
+      bills: [],
+      sales: [],
+      deposits: [],
+      settings: {
+        businessName: 'Unconfirmed Exclusion Test',
+        billAllocationPercent: 60,
+        dueSoonDays: 5,
+        branches: ['HQ', 'Branch B'],
+        defaultBranch: 'HQ',
+        openingCashOnHand: 0,
+        openingBankBalance: 0,
+        settlementRules: { ...DEFAULT_SETTLEMENT_RULES },
+      },
+    }
+
+    // Confirmed weekday sale: RM 1000
+    const s1 = applyDailySale(base, {
+      amount: 0,
+      date: '2026-12-16',
+      branch: 'HQ',
+      paymentInputs: [{ channel: 'duitnow_qr', grossAmount: 1000, feeAmount: 0, refundAmount: 0 }],
+    }).nextState
+
+    // Unconfirmed weekday sale: gross RM 800, netExpectedAmount = null
+    const s2 = applyDailySale(s1, {
+      amount: 0,
+      date: '2026-12-17',
+      branch: 'HQ',
+      paymentInputs: [{ channel: 'delivery_app', grossAmount: 800, netExpectedAmount: null }],
+    }).nextState
+
+    const stats = computeHistoricalSalesForecast(s2)
+    // Unconfirmed day must NOT dilute average to RM 500!
+    expect(stats.weekdayAvgNet).toBe(1000)
+    expect(stats.operatingDays).toBe(1)
+
+    // Unmatched deposit of RM 0.01 must NOT auto-match the unconfirmed line (netExpectedAmount === 0)
+    const withUnmatched = recordAndMatchDeposit(s2, {
+      date: '2026-12-18',
+      channel: 'delivery_app',
+      branch: 'HQ',
+      amountReceived: 0.01,
+      matchedPaymentLineIds: [],
+    }).nextState
+
+    const autoRes = autoMatchUnmatchedDeposits(withUnmatched)
+    expect(autoRes.matchedCount).toBe(0)
   })
 })

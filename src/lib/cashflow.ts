@@ -15,6 +15,7 @@ import {
   generateId,
   getEffectiveDueDate,
   round2,
+  sortBillsForSplit,
   startOfDay,
 } from './engine'
 
@@ -558,11 +559,14 @@ export function computeHistoricalSalesForecast(
 
   for (const sale of sales) {
     const lines = getNormalizedPaymentLines(sale, state.settings.settlementRules)
-    const saleNet = round2(lines.reduce((s, l) => s + l.netExpectedAmount, 0))
+    const confirmedLines = lines.filter((l) => l.netExpectedConfirmed !== false)
+    const saleNet = round2(confirmedLines.reduce((s, l) => s + l.netExpectedAmount, 0))
+    if (saleNet <= 0) continue
+
     dailyTotals.set(sale.date, round2((dailyTotals.get(sale.date) ?? 0) + saleNet))
     grandTotal = round2(grandTotal + saleNet)
 
-    for (const line of lines) {
+    for (const line of confirmedLines) {
       channelTotals.set(
         line.channel,
         round2((channelTotals.get(line.channel) ?? 0) + line.netExpectedAmount),
@@ -680,7 +684,14 @@ export function buildCashFlowProjection(
 
   let runningTotalCash = position.totalCashAndBank
   let runningAllocatedUnpaid = position.commitmentsAllocatedUnpaid
-  let remainingUnfundedBills = position.commitmentsStillNeeded
+
+  // Track per-bill simulated allocations so cumulative forecasted allocations are released accurately on due days
+  const orderedUnpaidBills = sortBillsForSplit(unpaidBills)
+  const simBillAllocated = new Map<string, number>()
+  const simBillPaid = new Set<string>()
+  for (const bill of orderedUnpaidBills) {
+    simBillAllocated.set(bill.id, round2(bill.allocatedAmount))
+  }
 
   const result: ProjectionDay[] = []
 
@@ -708,14 +719,21 @@ export function buildCashFlowProjection(
       inflowNotes.push(`Anggaran jualan masuk (${formatRM(forecastedInflow)})`)
     }
 
-    // Apply auto-split from forecasted sales into any still-unfunded bills
+    // Apply waterfall auto-split from forecasted sales into still-unpaid, non-full current-month bills
     const estSaleToday = forecastedSaleByDate.get(iso) ?? 0
-    let newAutoAllocation = 0
-    if (estSaleToday > 0 && remainingUnfundedBills > 0) {
-      const pool = round2(estSaleToday * (state.settings.billAllocationPercent / 100))
-      newAutoAllocation = round2(Math.min(remainingUnfundedBills, pool))
-      remainingUnfundedBills = round2(remainingUnfundedBills - newAutoAllocation)
-      runningAllocatedUnpaid = round2(runningAllocatedUnpaid + newAutoAllocation)
+    if (estSaleToday > 0 && dayMonthKey === state.monthKey) {
+      let poolLeft = round2(estSaleToday * (state.settings.billAllocationPercent / 100))
+      for (const bill of orderedUnpaidBills) {
+        if (poolLeft <= 0) break
+        if (simBillPaid.has(bill.id)) continue
+        const currentAlloc = simBillAllocated.get(bill.id) ?? 0
+        const needed = round2(Math.max(0, bill.targetAmount - currentAlloc))
+        if (needed <= 0) continue
+        const add = round2(Math.min(needed, poolLeft))
+        simBillAllocated.set(bill.id, round2(currentAlloc + add))
+        runningAllocatedUnpaid = round2(runningAllocatedUnpaid + add)
+        poolLeft = round2(poolLeft - add)
+      }
     }
 
     let scheduledOutflow = 0
@@ -723,13 +741,15 @@ export function buildCashFlowProjection(
     const outflowNotes: string[] = []
 
     if (dayMonthKey === state.monthKey) {
-      for (const bill of unpaidBills) {
+      for (const bill of orderedUnpaidBills) {
+        if (simBillPaid.has(bill.id)) continue
         const dueDate = getEffectiveDueDate(state.monthKey, bill.dueDay)
         if (formatDateISO(dueDate) === iso) {
           scheduledOutflow = round2(scheduledOutflow + bill.targetAmount)
-          releasedAllocation = round2(
-            releasedAllocation + Math.min(bill.targetAmount, bill.allocatedAmount + newAutoAllocation),
-          )
+          const allocToRelease = simBillAllocated.get(bill.id) ?? 0
+          releasedAllocation = round2(releasedAllocation + allocToRelease)
+          simBillPaid.add(bill.id)
+          simBillAllocated.set(bill.id, 0)
           outflowNotes.push(`${bill.name} (${formatRM(bill.targetAmount)})`)
         }
       }
@@ -925,24 +945,58 @@ export function recordAndMatchDeposit(
   const receivedByLineId = new Map<string, { received: number; variance: number }>()
 
   if (matchedList.length > 0) {
-    // Collect expected amounts in deterministic order
-    const lineExpected = new Map<string, number>()
+    // Collect expected amounts, gross amounts, and confirmed flags in deterministic order
+    const lineMeta = new Map<string, { expected: number; gross: number; unconfirmed: boolean }>()
     for (const sale of state.sales) {
       const lines = getNormalizedPaymentLines(sale, state.settings.settlementRules)
       for (const line of lines) {
         if (lineIdSet.has(line.id)) {
-          lineExpected.set(line.id, line.netExpectedAmount)
+          lineMeta.set(line.id, {
+            expected: line.netExpectedAmount,
+            gross: line.grossAmount,
+            unconfirmed: line.netExpectedConfirmed === false,
+          })
         }
       }
     }
 
-    if (hasUnconfirmedLine && matchedList.length === 1) {
-      const onlyId = matchedList[0]
-      receivedByLineId.set(onlyId, { received: amountReceived, variance: 0 })
+    if (hasUnconfirmedLine) {
+      // Allocate confirmed lines first (capped at amountReceived), then distribute remainder across unconfirmed lines
+      let remaining = amountReceived
+      const unconfirmedIds: string[] = []
+      for (const id of matchedList) {
+        const meta = lineMeta.get(id)
+        if (!meta || meta.unconfirmed) {
+          unconfirmedIds.push(id)
+          continue
+        }
+        const rec = round2(Math.min(meta.expected, Math.max(0, remaining)))
+        remaining = round2(remaining - rec)
+        receivedByLineId.set(id, { received: rec, variance: round2(rec - meta.expected) })
+      }
+
+      const totalUnconfirmedGross = round2(
+        unconfirmedIds.reduce((sum, id) => sum + (lineMeta.get(id)?.gross ?? 0), 0),
+      )
+      let unconfirmedRemaining = Math.max(0, remaining)
+      unconfirmedIds.forEach((id, idx) => {
+        const isLast = idx === unconfirmedIds.length - 1
+        let rec: number
+        if (isLast) {
+          rec = round2(unconfirmedRemaining)
+        } else if (totalUnconfirmedGross > 0) {
+          const share = (lineMeta.get(id)?.gross ?? 0) / totalUnconfirmedGross
+          rec = round2(Math.min(unconfirmedRemaining, remaining * share))
+        } else {
+          rec = round2(unconfirmedRemaining / (unconfirmedIds.length - idx))
+        }
+        unconfirmedRemaining = round2(unconfirmedRemaining - rec)
+        receivedByLineId.set(id, { received: rec, variance: 0 })
+      })
     } else if (varianceAmount >= 0) {
       const lastId = matchedList[matchedList.length - 1]
       for (const id of matchedList) {
-        const exp = lineExpected.get(id) ?? 0
+        const exp = lineMeta.get(id)?.expected ?? 0
         const isLast = id === lastId
         const rec = isLast ? round2(exp + varianceAmount) : exp
         receivedByLineId.set(id, { received: rec, variance: round2(rec - exp) })
@@ -950,7 +1004,7 @@ export function recordAndMatchDeposit(
     } else {
       let remaining = amountReceived
       for (const id of matchedList) {
-        const exp = lineExpected.get(id) ?? 0
+        const exp = lineMeta.get(id)?.expected ?? 0
         const rec = round2(Math.min(exp, Math.max(0, remaining)))
         remaining = round2(remaining - rec)
         receivedByLineId.set(id, { received: rec, variance: round2(rec - exp) })
@@ -1052,8 +1106,12 @@ export function autoMatchUnmatchedDeposits(state: AppState): {
     const candidates = flattenReceivables(current.sales, current.settings.settlementRules).filter(
       (r) =>
         r.line.channel === dep.channel &&
+        (!dep.branch || r.branch === dep.branch) &&
         !r.line.depositId &&
+        r.line.netExpectedConfirmed !== false &&
         r.line.status !== 'received' &&
+        r.line.status !== 'unconfirmed' &&
+        r.line.status !== 'needs_review' &&
         r.saleDate <= dep.date,
     )
 
