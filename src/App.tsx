@@ -1067,7 +1067,7 @@ export default function App() {
             </div>
 
             {/* Bills Table / Cards */}
-            <div className="space-y-3">
+            <div className="thin-scroll max-h-[65vh] space-y-3 overflow-y-auto pr-1">
               {filteredBills.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
                   No bills match this filter.
@@ -1221,7 +1221,7 @@ export default function App() {
                 </button>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="thin-scroll max-h-[65vh] space-y-3 overflow-y-auto pr-1">
                 {state.sales.map((sale) => (
                   <div
                     key={sale.id}

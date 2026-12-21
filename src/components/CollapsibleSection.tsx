@@ -1,5 +1,5 @@
-import { ChevronDown } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 interface CollapsibleSectionProps {
   title: string
@@ -10,6 +10,7 @@ interface CollapsibleSectionProps {
   defaultOpen?: boolean
   open?: boolean
   onToggle?: () => void
+  maxHeightClass?: string
   children: ReactNode
 }
 
@@ -22,10 +23,27 @@ export function CollapsibleSection({
   defaultOpen = false,
   open: controlledOpen,
   onToggle,
+  maxHeightClass = 'max-h-[420px]',
   children,
 }: CollapsibleSectionProps) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
+  const [canScroll, setCanScroll] = useState(false)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+
   const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen
+
+  useEffect(() => {
+    if (!isOpen) return
+    const el = scrollRef.current
+    if (!el) return
+    const check = () => {
+      setCanScroll(el.scrollHeight > el.clientHeight + 8)
+    }
+    check()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null
+    observer?.observe(el)
+    return () => observer?.disconnect()
+  }, [isOpen, children])
 
   const handleToggle = () => {
     if (onToggle) {
@@ -33,6 +51,16 @@ export function CollapsibleSection({
     } else {
       setInternalOpen((v) => !v)
     }
+  }
+
+  const scrollByStep = (direction: 'up' | 'down') => {
+    const el = scrollRef.current
+    if (!el) return
+    const delta = Math.max(180, Math.round(el.clientHeight * 0.7))
+    el.scrollBy({
+      top: direction === 'down' ? delta : -delta,
+      behavior: 'smooth',
+    })
   }
 
   return (
@@ -70,18 +98,41 @@ export function CollapsibleSection({
           </div>
         </div>
 
-        {actions && (
-          <div
-            className="flex flex-wrap items-center gap-2"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {actions}
-          </div>
-        )}
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {actions}
+          {isOpen && canScroll && (
+            <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => scrollByStep('up')}
+                className="rounded-md p-1 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white cursor-pointer"
+                title="Skrol ke atas"
+                aria-label="Skrol ke atas"
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollByStep('down')}
+                className="rounded-md p-1 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white cursor-pointer"
+                title="Skrol ke bawah"
+                aria-label="Skrol ke bawah"
+              >
+                <ArrowDown className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {isOpen && (
-        <div className="border-t border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5">
+        <div
+          ref={scrollRef}
+          className={`thin-scroll ${maxHeightClass} overflow-y-auto border-t border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5`}
+        >
           {children}
         </div>
       )}

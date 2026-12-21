@@ -435,7 +435,7 @@ export function CashFlowMonitor({
             <AlertOctagon className="h-4 w-4" />
             Amaran Cash Flow ({alerts.length})
           </div>
-          <div className="space-y-2">
+          <div className="thin-scroll max-h-56 space-y-2 overflow-y-auto pr-1">
             {alerts.map((a) => (
               <div
                 key={a.id}
@@ -593,7 +593,7 @@ export function CashFlowMonitor({
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
-            <thead>
+            <thead className="sticky top-0 z-10 bg-white dark:bg-slate-900">
               <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
                 <th className="py-2.5 pr-3">Saluran</th>
                 <th className="py-2.5 px-2 text-right">Kasar</th>
@@ -680,7 +680,7 @@ export function CashFlowMonitor({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[540px] text-left text-xs">
-              <thead>
+              <thead className="sticky top-0 z-10 bg-white dark:bg-slate-900">
                 <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
                   <th className="py-2 pr-3">Tempoh</th>
                   <th className="py-2 px-2 text-right">Kasar</th>
@@ -1127,7 +1127,7 @@ export function CashFlowMonitor({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-xs">
-            <thead>
+            <thead className="sticky top-0 z-10 bg-white dark:bg-slate-900">
               <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
                 <th className="py-2 pr-3">Tarikh (Klik untuk pilih)</th>
                 <th className="py-2 px-2 text-right">Wang Masuk</th>
