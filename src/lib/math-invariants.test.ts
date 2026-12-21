@@ -5,6 +5,7 @@ import {
   buildCashFlowProjection,
   computeCashFlowPosition,
   computeExpectedSettlementDate,
+  computeHistoricalSalesForecast,
   recordAndMatchDeposit,
   removeDeposit,
 } from './cashflow'
@@ -220,5 +221,71 @@ describe('Mathematical Precision & Accounting Invariants', () => {
     expect(undone.sales).toHaveLength(0)
     expect(undone.deposits[0].status).toBe('unmatched')
     expect(undone.deposits[0].matchedPaymentLineIds).toHaveLength(0)
+  })
+
+  it('dynamically forecasts weekday/weekend inflows with T+N settlement lag in Smart Projection mode', () => {
+    const base: AppState = {
+      monthKey: '2026-12',
+      bills: [
+        {
+          id: 'rent',
+          name: 'Rent',
+          category: 'rent',
+          targetAmount: 1000,
+          allocatedAmount: 1000,
+          dueDay: 25,
+          priority: 'urgent',
+          paid: false,
+          createdAt: '2026-12-01T00:00:00Z',
+        },
+      ],
+      sales: [],
+      deposits: [],
+      settings: {
+        businessName: 'Forecast Cafe',
+        billAllocationPercent: 60,
+        dueSoonDays: 5,
+        branches: ['Main Outlet'],
+        defaultBranch: 'Main Outlet',
+        openingCashOnHand: 0,
+        openingBankBalance: 5000,
+        settlementRules: { ...DEFAULT_SETTLEMENT_RULES },
+      },
+    }
+
+    // 1 weekday sale (Fri Dec 18: RM 1000) & 1 weekend sale (Sat Dec 19: RM 1500), 50% QR + 50% Card
+    let st = applyDailySale(base, {
+      amount: 0,
+      date: '2026-12-18',
+      paymentInputs: [
+        { channel: 'duitnow_qr', grossAmount: 500, feeAmount: 0, refundAmount: 0 },
+        { channel: 'card', grossAmount: 500, feeAmount: 0, refundAmount: 0 },
+      ],
+    }).nextState
+    st = applyDailySale(st, {
+      amount: 0,
+      date: '2026-12-19',
+      paymentInputs: [
+        { channel: 'duitnow_qr', grossAmount: 750, feeAmount: 0, refundAmount: 0 },
+        { channel: 'card', grossAmount: 750, feeAmount: 0, refundAmount: 0 },
+      ],
+    }).nextState
+
+    const stats = computeHistoricalSalesForecast(st)
+    expect(stats.weekdayAvgNet).toBe(1000)
+    expect(stats.weekendAvgNet).toBe(1500)
+    expect(stats.channelShares.duitnow_qr).toBeCloseTo(0.5, 4)
+    expect(stats.channelShares.card).toBeCloseTo(0.5, 4)
+
+    const proj = buildCashFlowProjection(st, 10, new Date(2026, 11, 19), 'all', {
+      includeSalesForecast: true,
+    })
+
+    // Future days should dynamically move with forecasted inflows (not frozen!)
+    const dec23 = proj.find((p) => p.date === '2026-12-23')!
+    const dec24 = proj.find((p) => p.date === '2026-12-24')!
+    expect(dec23.forecastedInflow).toBeGreaterThan(0)
+    expect(dec24.projectedTotalCash).toBeGreaterThan(dec23.projectedTotalCash)
+    expect(dec24.projectedFreeCash).toBeGreaterThan(dec23.projectedFreeCash)
   })
 })

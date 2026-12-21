@@ -357,23 +357,122 @@ export function computeCashFlowPosition(
 
 export interface ProjectionDay {
   date: string
+  confirmedInflow: number
+  forecastedInflow: number
   expectedInflow: number
   scheduledOutflow: number
+  netChange: number
   projectedTotalCash: number
   projectedFreeCash: number
   inflowNotes: string[]
   outflowNotes: string[]
 }
 
+export interface HistoricalSalesForecast {
+  hasHistory: boolean
+  operatingDays: number
+  weekdayAvgNet: number
+  weekendAvgNet: number
+  overallAvgNet: number
+  channelShares: Record<string, number>
+}
+
 /**
- * Generates an N-day cash flow projection combining expected incoming settlements and upcoming unpaid bills.
+ * Computes statistical weekday vs. weekend net daily sales averages and payment channel mix
+ * from the restaurant's logged sales history (aggregated per unique operating date).
+ */
+export function computeHistoricalSalesForecast(
+  state: AppState,
+  branch?: string,
+): HistoricalSalesForecast {
+  const branchFilter = branch && branch !== 'all' ? branch : null
+  const sales = branchFilter
+    ? state.sales.filter((s) => (s.branch || state.settings.defaultBranch) === branchFilter)
+    : state.sales
+
+  if (sales.length === 0) {
+    return {
+      hasHistory: false,
+      operatingDays: 0,
+      weekdayAvgNet: 0,
+      weekendAvgNet: 0,
+      overallAvgNet: 0,
+      channelShares: { cash: 0.25, duitnow_qr: 0.35, card: 0.2, delivery_app: 0.2 },
+    }
+  }
+
+  const dailyTotals = new Map<string, number>()
+  const channelTotals = new Map<string, number>()
+  let grandTotal = 0
+
+  for (const sale of sales) {
+    const lines = getNormalizedPaymentLines(sale, state.settings.settlementRules)
+    const saleNet = round2(lines.reduce((s, l) => s + l.netExpectedAmount, 0))
+    dailyTotals.set(sale.date, round2((dailyTotals.get(sale.date) ?? 0) + saleNet))
+    grandTotal = round2(grandTotal + saleNet)
+
+    for (const line of lines) {
+      channelTotals.set(
+        line.channel,
+        round2((channelTotals.get(line.channel) ?? 0) + line.netExpectedAmount),
+      )
+    }
+  }
+
+  let weekdaySum = 0
+  let weekdayCount = 0
+  let weekendSum = 0
+  let weekendCount = 0
+
+  for (const [dateISO, total] of dailyTotals.entries()) {
+    const dow = parseISODate(dateISO).getDay()
+    if (dow === 0 || dow === 6) {
+      weekendSum = round2(weekendSum + total)
+      weekendCount += 1
+    } else {
+      weekdaySum = round2(weekdaySum + total)
+      weekdayCount += 1
+    }
+  }
+
+  const operatingDays = dailyTotals.size
+  const overallAvgNet = operatingDays > 0 ? round2(grandTotal / operatingDays) : 0
+  const weekdayAvgNet = weekdayCount > 0 ? round2(weekdaySum / weekdayCount) : overallAvgNet
+  const weekendAvgNet = weekendCount > 0 ? round2(weekendSum / weekendCount) : overallAvgNet
+
+  const channelShares: Record<string, number> = {}
+  if (grandTotal > 0) {
+    for (const [ch, amt] of channelTotals.entries()) {
+      channelShares[ch] = amt / grandTotal
+    }
+  } else {
+    channelShares.duitnow_qr = 1
+  }
+
+  return {
+    hasHistory: operatingDays > 0 && overallAvgNet > 0,
+    operatingDays,
+    weekdayAvgNet,
+    weekendAvgNet,
+    overallAvgNet,
+    channelShares,
+  }
+}
+
+/**
+ * Generates an N-day cash flow projection combining:
+ * - Confirmed incoming settlements (Card, Delivery, custom T+N channels)
+ * - Optional statistical future daily sales forecast (weekday/weekend avg + channel settlement lag + auto-split)
+ * - Scheduled unpaid bills (including rollover into next month if the window crosses month-end)
  */
 export function buildCashFlowProjection(
   state: AppState,
   days: number = 14,
   today: Date = new Date(),
   branch?: string,
+  options?: { includeSalesForecast?: boolean },
 ): ProjectionDay[] {
+  const includeForecast = options?.includeSalesForecast ?? false
   const position = computeCashFlowPosition(state, { branch, today })
   const branchFilter = branch && branch !== 'all' ? branch : null
 
@@ -392,50 +491,119 @@ export function buildCashFlowProjection(
   )
 
   const unpaidBills = bills.filter((b) => !b.paid)
+  const forecast = includeForecast ? computeHistoricalSalesForecast(state, branch) : null
+
+  // Pre-schedule forecasted inflows by settlement date across the projection horizon
+  const start = startOfDay(today)
+  const forecastedInflowByDate = new Map<string, number>()
+  const forecastedSaleByDate = new Map<string, number>()
+
+  if (forecast && forecast.hasHistory) {
+    const rules = state.settings.settlementRules
+    for (let i = 1; i < days; i++) {
+      const d = new Date(start)
+      d.setDate(d.getDate() + i)
+      const saleISO = formatDateISO(d)
+      const dow = d.getDay()
+      const estDailyNet = dow === 0 || dow === 6 ? forecast.weekendAvgNet : forecast.weekdayAvgNet
+      forecastedSaleByDate.set(saleISO, estDailyNet)
+
+      for (const [ch, share] of Object.entries(forecast.channelShares)) {
+        const chAmt = round2(estDailyNet * share)
+        if (chAmt <= 0) continue
+        // Cash is received physically on the sale date (enters cashOnHand immediately);
+        // other channels settle on their expectedSettlementDate (T+0 or T+N business days)
+        const rule = rules[ch] ?? DEFAULT_SETTLEMENT_RULES[ch]
+        const settleISO =
+          ch === 'cash' || !rule || rule.days === 0
+            ? saleISO
+            : computeExpectedSettlementDate(saleISO, rule)
+        forecastedInflowByDate.set(
+          settleISO,
+          round2((forecastedInflowByDate.get(settleISO) ?? 0) + chAmt),
+        )
+      }
+    }
+  }
 
   let runningTotalCash = position.totalCashAndBank
   let runningAllocatedUnpaid = position.commitmentsAllocatedUnpaid
+  let remainingUnfundedBills = position.commitmentsStillNeeded
 
   const result: ProjectionDay[] = []
-  const start = startOfDay(today)
 
   for (let i = 0; i < days; i++) {
     const d = new Date(start)
     d.setDate(d.getDate() + i)
     const iso = formatDateISO(d)
+    const dayMonthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 
-    let expectedInflow = 0
+    let confirmedInflow = 0
     const inflowNotes: string[] = []
     for (const r of receivables) {
       // Overdue items are projected on Day 0 (today) so they aren't lost
       const effectiveIso = r.daysUntilExpected < 0 ? formatDateISO(start) : r.line.expectedSettlementDate
       if (effectiveIso === iso) {
-        expectedInflow = round2(expectedInflow + r.line.netExpectedAmount)
+        confirmedInflow = round2(confirmedInflow + r.line.netExpectedAmount)
         inflowNotes.push(
           `${getChannelLabel(r.line.channel, state.settings.settlementRules)} (${formatRM(r.line.netExpectedAmount)})`,
         )
       }
     }
 
+    const forecastedInflow = round2(forecastedInflowByDate.get(iso) ?? 0)
+    if (forecastedInflow > 0) {
+      inflowNotes.push(`Anggaran jualan masuk (${formatRM(forecastedInflow)})`)
+    }
+
+    // Apply auto-split from forecasted sales into any still-unfunded bills
+    const estSaleToday = forecastedSaleByDate.get(iso) ?? 0
+    let newAutoAllocation = 0
+    if (estSaleToday > 0 && remainingUnfundedBills > 0) {
+      const pool = round2(estSaleToday * (state.settings.billAllocationPercent / 100))
+      newAutoAllocation = round2(Math.min(remainingUnfundedBills, pool))
+      remainingUnfundedBills = round2(remainingUnfundedBills - newAutoAllocation)
+      runningAllocatedUnpaid = round2(runningAllocatedUnpaid + newAutoAllocation)
+    }
+
     let scheduledOutflow = 0
     let releasedAllocation = 0
     const outflowNotes: string[] = []
-    for (const bill of unpaidBills) {
-      const dueDate = getEffectiveDueDate(state.monthKey, bill.dueDay)
-      if (formatDateISO(dueDate) === iso) {
-        scheduledOutflow = round2(scheduledOutflow + bill.targetAmount)
-        releasedAllocation = round2(releasedAllocation + bill.allocatedAmount)
-        outflowNotes.push(`${bill.name} (${formatRM(bill.targetAmount)})`)
+
+    if (dayMonthKey === state.monthKey) {
+      for (const bill of unpaidBills) {
+        const dueDate = getEffectiveDueDate(state.monthKey, bill.dueDay)
+        if (formatDateISO(dueDate) === iso) {
+          scheduledOutflow = round2(scheduledOutflow + bill.targetAmount)
+          releasedAllocation = round2(
+            releasedAllocation + Math.min(bill.targetAmount, bill.allocatedAmount + newAutoAllocation),
+          )
+          outflowNotes.push(`${bill.name} (${formatRM(bill.targetAmount)})`)
+        }
+      }
+    } else if (includeForecast) {
+      // Next month recurring bills when the 14-day window crosses into the new month
+      for (const bill of bills) {
+        const nextMonthDue = getEffectiveDueDate(dayMonthKey, bill.dueDay)
+        if (formatDateISO(nextMonthDue) === iso) {
+          scheduledOutflow = round2(scheduledOutflow + bill.targetAmount)
+          outflowNotes.push(`${bill.name} [Bulan depan] (${formatRM(bill.targetAmount)})`)
+        }
       }
     }
 
-    runningTotalCash = round2(runningTotalCash + expectedInflow - scheduledOutflow)
+    const expectedInflow = round2(confirmedInflow + forecastedInflow)
+    const netChange = round2(expectedInflow - scheduledOutflow)
+    runningTotalCash = round2(runningTotalCash + netChange)
     runningAllocatedUnpaid = Math.max(0, round2(runningAllocatedUnpaid - releasedAllocation))
 
     result.push({
       date: iso,
+      confirmedInflow,
+      forecastedInflow,
       expectedInflow,
       scheduledOutflow,
+      netChange,
       projectedTotalCash: runningTotalCash,
       projectedFreeCash: round2(runningTotalCash - runningAllocatedUnpaid),
       inflowNotes,

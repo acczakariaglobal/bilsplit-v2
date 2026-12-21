@@ -20,6 +20,7 @@ import { useMemo, useState } from 'react'
 import {
   buildCashFlowProjection,
   computeCashFlowPosition,
+  computeHistoricalSalesForecast,
   evaluateCashFlowAlerts,
   flattenReceivables,
   getActiveChannels,
@@ -76,6 +77,7 @@ export function CashFlowMonitor({
   const [dateRangeDays, setDateRangeDays] = useState<number>(30)
   const [summaryMode, setSummaryMode] = useState<'daily' | 'weekly'>('daily')
   const [projectionDays, setProjectionDays] = useState<7 | 14>(14)
+  const [includeSalesForecast, setIncludeSalesForecast] = useState<boolean>(true)
 
   const today = useMemo(() => new Date(), [])
 
@@ -96,9 +98,17 @@ export function CashFlowMonitor({
     [state, today, branchFilter],
   )
 
+  const forecastStats = useMemo(
+    () => computeHistoricalSalesForecast(state, branchFilter),
+    [state, branchFilter],
+  )
+
   const projection = useMemo(
-    () => buildCashFlowProjection(state, projectionDays, today, branchFilter),
-    [state, projectionDays, today, branchFilter],
+    () =>
+      buildCashFlowProjection(state, projectionDays, today, branchFilter, {
+        includeSalesForecast,
+      }),
+    [state, projectionDays, today, branchFilter, includeSalesForecast],
   )
 
   const allReceivables = useMemo(
@@ -707,42 +717,73 @@ export function CashFlowMonitor({
               Unjuran Baki Tunai ({projectionDays} Hari Akan Datang)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Berdasarkan wang masuk dijangka (Kad &amp; Delivery) dan komitmen bil belum dibayar.
+              {includeSalesForecast && forecastStats.hasHistory
+                ? `Unjuran Pintar: purata Hari Biasa ~${formatRM(forecastStats.weekdayAvgNet)}/hari · Hujung Minggu ~${formatRM(forecastStats.weekendAvgNet)}/hari (${forecastStats.operatingDays} hari sejarah, ikut T+hari bekerja).`
+                : 'Mod Konservatif: hanya kira wang dalam transit yang sudah direkod & komitmen bil belum dibayar.'}
             </p>
           </div>
-          <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => setProjectionDays(7)}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
-                projectionDays === 7
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              7 Hari
-            </button>
-            <button
-              type="button"
-              onClick={() => setProjectionDays(14)}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
-                projectionDays === 14
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              14 Hari
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setIncludeSalesForecast(true)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                  includeSalesForecast
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+                title="Masukkan anggaran jualan harian berdasarkan sejarah purata hari biasa & hujung minggu"
+              >
+                Unjuran Pintar
+              </button>
+              <button
+                type="button"
+                onClick={() => setIncludeSalesForecast(false)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                  !includeSalesForecast
+                    ? 'bg-slate-900 text-white dark:bg-slate-200 dark:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+                title="Hanya tunjuk transaksi yang sudah disahkan tanpa anggaran jualan masa depan"
+              >
+                Disahkan Sahaja
+              </button>
+            </div>
+            <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setProjectionDays(7)}
+                className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+                  projectionDays === 7
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                7 Hari
+              </button>
+              <button
+                type="button"
+                onClick={() => setProjectionDays(14)}
+                className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+                  projectionDays === 14
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                14 Hari
+              </button>
+            </div>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-xs">
+          <table className="w-full min-w-[640px] text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
                 <th className="py-2 pr-3">Tarikh</th>
                 <th className="py-2 px-2 text-right">Wang Masuk</th>
                 <th className="py-2 px-2 text-right">Komitmen Keluar</th>
+                <th className="py-2 px-2 text-right">Aliran Bersih</th>
                 <th className="py-2 px-2 text-right">Unjuran Tunai + Bank</th>
                 <th className="py-2 pl-2 text-right">Unjuran Baki Bebas</th>
               </tr>
@@ -786,6 +827,21 @@ export function CashFlowMonitor({
                       ) : (
                         '-'
                       )}
+                    </td>
+                    <td
+                      className={`py-2 px-2 text-right font-semibold tabular-nums ${
+                        p.netChange > 0
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : p.netChange < 0
+                            ? 'text-rose-700 dark:text-rose-400'
+                            : 'text-slate-400'
+                      }`}
+                    >
+                      {p.netChange > 0
+                        ? `+${formatRM(p.netChange)}`
+                        : p.netChange < 0
+                          ? `-${formatRM(Math.abs(p.netChange))}`
+                          : '-'}
                     </td>
                     <td className="py-2 px-2 text-right font-bold tabular-nums">
                       {formatRM(p.projectedTotalCash)}
